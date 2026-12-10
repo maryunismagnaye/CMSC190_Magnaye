@@ -1,9 +1,12 @@
-\documentclass[journal]{./IEEE/IEEEtran}
-\usepackage{cite,graphicx}
+\documentclass{icsthesis}
+\usepackage{graphicx}
 \usepackage{amsmath,amssymb}
 \usepackage{tikz,array}
 \usepackage{url}
 \usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc}
+
+% Configure citation style for numerical cross-referencing with natbib/apacite
+\setcitestyle{numbers}
 
 % ---- diagram styles (footnotesize text so figures stay readable at print size) ----
 \tikzset{
@@ -21,42 +24,65 @@
  \draw (#1,#2+0.4)--(#1,#2-0.05) (#1-0.25,#2+0.25)--(#1+0.25,#2+0.25)
        (#1,#2-0.05)--(#1-0.2,#2-0.45) (#1,#2-0.05)--(#1+0.2,#2-0.45);
  \node[font=\footnotesize, align=center, below] at (#1,#2-0.45) {#3};}
-% Two wireframes side by side; shows a placeholder until the Figma export exists
+% Two wireframes side by side; shows a placeholder until the image exists
 \newcommand{\wpair}[5]{%
- \begin{figure*}[!t]\centering
- \IfFileExists{#1}{\includegraphics[height=#5]{#1}}%
-  {\fbox{\parbox[c][#5][c]{0.42\textwidth}{\centering\footnotesize [Figma export: #1]}}}\hfill
- \IfFileExists{#2}{\includegraphics[height=#5]{#2}}%
-  {\fbox{\parbox[c][#5][c]{0.42\textwidth}{\centering\footnotesize [Figma export: #2]}}}
- \caption{#3}\label{#4}\end{figure*}}
+ \begin{figure}[ht]\centering\singlespacing
+ \IfFileExists{#1}{\includegraphics[#5,keepaspectratio]{#1}}%
+  {\fbox{\parbox[c][5.0cm][c]{0.42\textwidth}{\centering\footnotesize [Image missing: #1]}}}\hfill
+ \IfFileExists{#2}{\includegraphics[#5,keepaspectratio]{#2}}%
+  {\fbox{\parbox[c][5.0cm][c]{0.42\textwidth}{\centering\footnotesize [Image missing: #2]}}}
+ \caption{#3}\label{#4}\end{figure}}
 
 % Highlight box for key passages (remove or change the colors for the final copy)
-\newcommand{\keybox}[1]{\par\noindent\fcolorbox{orange!70!black}{yellow!15}{%
- \parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{\footnotesize #1}}\par\medskip}
+\newcommand{\keybox}[1]{\begingroup\singlespacing\par\noindent\fcolorbox{orange!70!black}{yellow!15}{%
+ \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{\footnotesize #1}}\par\medskip\endgroup}
 
-\newcommand{\SPTITLE}{ROUTED: A Flood-Aware Web-GIS for Rescue Routing and Spatial Accessibility Analysis in Barangay Lingga, Calamba City}
-\newcommand{\ADVISEE}{Mary Eunice S. Magnaye}
-\newcommand{\ADVISER}{Aldrin Joseph J. Hao}
-\newcommand{\BSCS}{Bachelor of Science in Computer Science}
-\newcommand{\ICS}{Institute of Computer Science}
-\newcommand{\UPLB}{University of the Philippines Los Ba\~{n}os}
-\newcommand{\REMARK}{\thanks{Presented to the Faculty of the \ICS, \UPLB\
-                             in partial fulfillment of the requirements
-                             for the Degree of \BSCS}}
-\markboth{CMSC 190 Special Problem, \ICS}{}
-\title{\SPTITLE}
-\author{\ADVISEE~and~\ADVISER%
-\REMARK
-}
-\pubid{\copyright~2026~ICS \UPLB}
+% Variables matching icsthesis.cls
+\renewcommand{\TITLE}{ROUTED: A FLOOD-AWARE WEB-GIS FOR RESCUE ROUTING AND SPATIAL ACCESSIBILITY ANALYSIS IN BARANGAY LINGGA, CALAMBA CITY}
+\renewcommand{\AUTHOR}{MARY EUNICE S. MAGNAYE}
+\renewcommand{\DEGREE}{BACHELOR OF SCIENCE IN COMPUTER SCIENCE}
+\renewcommand{\MONTH}{DECEMBER} % TODO: verify final submission month
+\renewcommand{\YEAR}{2026}
 
 % hyperref is loaded last so that links in the references are clickable
 \usepackage[hidelinks]{hyperref}
 
 \begin{document}
-\maketitle
 
-\begin{abstract}
+\begin{frontmatter}
+	% Create title
+	\maketitle
+
+	\begin{approvalpage}
+		The Special Problem hereto attached, titled \TITLE , prepared and submitted by \AUTHOR , in partial fulfillment of the requirements for the degree of \DEGREE\ is hereby accepted.
+
+		\addsignature{ALDRIN JOSEPH J. HAO}{Adviser}
+	\end{approvalpage}
+
+	\begin{biosketch}
+		Mary Eunice S. Magnaye is an undergraduate student pursuing a Bachelor of Science in Computer Science at the Institute of Computer Science, University of the Philippines Los Ba\~{n}os. % TODO: add additional biographical details if required
+
+		\addauthorsignaturefield
+	\end{biosketch}
+
+	\begin{acknowledgement}
+		The author thanks the Institute of Computer Science, University of the
+Philippines Los Ba\~{n}os, and her faculty adviser for their guidance. The
+author also thanks Hon.\ Jeramine R.\ Catli and SK Councilor Alliyah Elevado
+of Barangay Lingga for the interview.
+	\end{acknowledgement}
+
+	% Table of Contents, Lists of Tables and Figures
+	\maketableofcontents
+	\makelistoftables
+	\makelistoffigures
+
+	% Abstract
+	\begin{abstractwithpageno}
+	\\
+	\textbf{\AUTHOR}, University of the Philippines Los Ba\~{n}os, \MONTH\ \YEAR. \textbf{\TITLE}
+	\\Adviser: ALDRIN JOSEPH J. HAO\\
+
 Barangay Lingga in Calamba City, Laguna, is a low-lying lakeside community
 that experiences flooding associated with monsoon rainfall and changes in
 the level of Laguna de Bay. Flood conditions vary across streets and over
@@ -83,16 +109,18 @@ spatial-analysis correctness, accessibility results, routing performance,
 update responsiveness, and usability under constrained connectivity. The
 study will use existing data and published relationships; it will not deploy
 sensors or develop a new flood model.
-\end{abstract}
 
-\begin{keywords}
-Web-GIS, flood hazard mapping, spatial accessibility analysis, road
+	\vspace{2ex}
+	\noindent\textbf{Keywords:} Web-GIS, flood hazard mapping, spatial accessibility analysis, road
 vulnerability, network analysis, flood evacuation, emergency rescue,
 spatial decision support system, Laguna de Bay
-\end{keywords}
+	\end{abstractwithpageno}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Introduction}
+\end{frontmatter}
+
+\begin{mainmatter}
+
+\section{INTRODUCTION}
 \label{sec:intro}
 
 \subsection{Why is the topic of interest?}
@@ -344,7 +372,7 @@ assistant under human review (Section~\ref{sec:agentic}).
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Review of Related Literature}
+\section{REVIEW OF RELATED LITERATURE}
 \label{sec:rrl}
 
 This is a targeted review, not a systematic one. It follows the order of
@@ -494,7 +522,8 @@ addressed, and a question mark that the available text does not settle it.
 The ratings are one reader's coding, and entries for dagger-marked studies
 rest on abstract-level information.
 
-\begin{table}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Comparison of Representative Studies}
 \label{tab:compare}
 \centering
@@ -561,7 +590,7 @@ assumption until confirmed through consultation with local officials.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\section{Methodology}
+\section{METHODOLOGY}
 \label{sec:method}
 
 \subsection{Stakeholder Consultation}
@@ -575,12 +604,13 @@ conditions are reported and which map features would help. The answers are
 summarized in Table~\ref{tab:consult}. They come from two officials and are
 used to guide design, not as representative evidence.
 
-\begin{table*}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Interview Answers and Design Response}
 \label{tab:consult}
 \centering
 \footnotesize
-\begin{tabular}{|p{2.4cm}|p{7.0cm}|p{7.0cm}|}
+\begin{tabular}{|p{2.2cm}|p{5.6cm}|p{5.6cm}|}
 \hline
 Topic & Answer (paraphrased) & Design response \\
 \hline
@@ -615,7 +645,7 @@ Field flags from these groups; update indicator with data age; threshold-based
 alert banner; alternative routes from re-planning. \\
 \hline
 \end{tabular}
-\end{table*}
+\end{table}
 
 Three things were not obtained. The interview gave no flood depths, no
 duration of flooding, and no vehicle counts or capacities. Those items
@@ -658,9 +688,10 @@ The WebGIS is a decision-support tool; its maps and analyses do not
 replace field verification or decisions by authorized responders.
 
 
-\begin{figure*}[!t]
+\begin{figure}[ht]
+\singlespacing
 \centering
-\begin{tikzpicture}[x=1cm,y=1cm,scale=0.93,transform shape]
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.76,transform shape]
 \draw[grp] (-1.9,-3.5) rectangle (1.9,3.3);
 \draw[grp] (4.5,-3.5) rectangle (10.3,3.3);
 \draw[grp] (12.9,-3.5) rectangle (17.1,3.3);
@@ -690,19 +721,20 @@ replace field verification or decisions by authorized responders.
 \end{tikzpicture}
 \caption{System parts and data flow. Two-headed arrows carry requests and flags to the server and results back.}
 \label{fig:arch}
-\end{figure*}
+\end{figure}
 
 \subsection{Technology Stack}
 Table~\ref{tab:stack} lists the stack. For each part it gives the reason the
 part suits Lingga and the main alternative that was set aside. Everything is
 free or open-source, so the prototype needs no paid license.
 
-\begin{table*}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Proposed Technology Stack}
 \label{tab:stack}
 \centering
 \footnotesize
-\begin{tabular}{|p{2.0cm}|p{3.8cm}|p{7.4cm}|p{3.6cm}|}
+\begin{tabular}{|p{1.9cm}|p{3.1cm}|p{5.5cm}|p{2.8cm}|}
 \hline
 Layer & Choice & Reason tied to Barangay Lingga & Alternative set aside \\
 \hline
@@ -743,7 +775,7 @@ Mobile data may fail in a flood. A laptop server at the barangay hall can serve 
 Cloud-only hosting \\
 \hline
 \end{tabular}
-\end{table*}
+\end{table}
 
 \subsection{Deployment and Alternatives for Testing}
 The study delivers ROUTED as a prototype that runs on one laptop through
@@ -770,12 +802,13 @@ aggregated or de-identified demand points, and photos attached to flags are
 optional. OpenStreetMap data are used under the Open Database License and
 credited on the map.
 
-\begin{table*}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Datasets, Sources, and Intended Use}
 \label{tab:data}
 \centering
 \footnotesize
-\begin{tabular}{|p{2.6cm}|p{5.4cm}|p{4.4cm}|p{4.4cm}|}
+\begin{tabular}{|p{2.2cm}|p{4.2cm}|p{3.5cm}|p{3.4cm}|}
 \hline
 Data & Source & Use & Notes \\
 \hline
@@ -812,7 +845,7 @@ Checking closure depths and scenario depths; filling the missing depth and durat
 Record depth, date, and location \\
 \hline
 \end{tabular}
-\end{table*}
+\end{table}
 
 Table~\ref{tab:access} shows the cost and access route of each dataset.
 All data and software in the prototype are free to use; the main cost is
@@ -821,7 +854,8 @@ cannot be obtained in time, the study falls back to public hazard maps,
 synthetic demand points, and published lake levels, and states this
 limitation in the results.
 
-\begin{table}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Cost and Access of Datasets}
 \label{tab:access}
 \centering
@@ -888,12 +922,13 @@ entered by barangay volunteers in a drill or tabletop exercise. Real
 operational records can only accumulate after deployment, which is future
 work.
 
-\begin{table*}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Historical and Real-Time Data Sources and How to Obtain Them}
 \label{tab:histsrc}
 \centering
 \footnotesize
-\begin{tabular}{|p{2.6cm}|p{3.8cm}|p{5.6cm}|p{4.2cm}|}
+\begin{tabular}{|p{2.1cm}|p{3.1cm}|p{4.6cm}|p{3.5cm}|}
 \hline
 Data & Source & How to obtain & Use \\
 \hline
@@ -950,7 +985,7 @@ Public bulletins, shown on the dashboard &
 Context for dispatchers \\
 \hline
 \end{tabular}
-\end{table*}
+\end{table}
 
 \subsection{Spatial Data Integration and Network Preparation}
 The study area and its geographic features are prepared as spatial
@@ -990,12 +1025,13 @@ The study's own part is choosing parameters for Barangay Lingga and
 connecting the pieces in software. Table~\ref{tab:eqsource} gives the source
 of each equation and rule.
 
-\begin{table}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Source of Each Equation and Rule}
 \label{tab:eqsource}
 \centering
 \footnotesize
-\begin{tabular}{|p{1.7cm}|p{3.0cm}|p{2.9cm}|}
+\begin{tabular}{|p{2.4cm}|p{4.8cm}|p{5.5cm}|}
 \hline
 Item & Content & Source \\
 \hline
@@ -1062,7 +1098,8 @@ that range is 8~km/h at a wading depth of 450~mm \cite{Pregnolato17}, and
 it is used as a constant crawl speed. This is the weakest part of the cost
 model, so it is listed as a limitation and tested by varying it.
 
-\begin{table}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Speed and Closure Rules by Vehicle Class}
 \label{tab:vehicle}
 \centering
@@ -1171,9 +1208,9 @@ non-technical responders was a design requirement, so the screens use
 plain wording, large buttons, and one main task each, and technical
 options are kept under collapsed menus.
 
-\wpair{figs/wf-web-dashboard.pdf}{figs/wf-web-flags.pdf}{Web dashboard wireframes: map dashboard (left) and review of field flags (right).}{fig:wfweb1}{7.0cm}
-\wpair{figs/wf-web-evacuation.pdf}{figs/wf-web-rescue.pdf}{Web dashboard wireframes: evacuation route (left) and rescue planner (right).}{fig:wfweb2}{7.0cm}
-\wpair{figs/wf-mobile-map.pdf}{figs/wf-mobile-flag.pdf}{Mobile app wireframes: road status map (left) and flag form (right).}{fig:wfmob}{8.0cm}
+\wpair{../Artifacts/WEB_01_Dashboard.png}{../Artifacts/WEB_02_Road_Reports.png}{Web dashboard wireframes: map dashboard (left) and review of field flags (right).}{fig:wfweb1}{width=0.48\textwidth}
+\wpair{../Artifacts/WEB_03_Evacuation.png}{../Artifacts/WEB_04_Rescue.png}{Web dashboard wireframes: evacuation route (left) and rescue planner (right).}{fig:wfweb2}{width=0.48\textwidth}
+\wpair{../Artifacts/MOB_01_Map.png}{../Artifacts/MOB_02_Report_Road.png}{Mobile app wireframes: road status map (left) and flag form (right).}{fig:wfmob}{height=8.8cm}
 
 \subsection{Development Workflow}
 \label{sec:agentic}
@@ -1194,9 +1231,10 @@ without real household data or credentials. Automated checks run on every
 change, and the student reads the full difference and runs it on test data
 before it is merged.
 
-\begin{figure*}[!t]
+\begin{figure}[ht]
+\singlespacing
 \centering
-\begin{tikzpicture}[x=1cm,y=1cm]
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.78,transform shape]
 \node[blk,text width=2.9cm] (g1) at (0,0)    {1. Student writes task and acceptance tests};
 \node[blk,text width=2.9cm] (g2) at (4.0,0)  {2. Assistant implements on a branch};
 \node[blk,text width=2.9cm] (g3) at (8.0,0)  {3. Automated checks: tests, types, lint};
@@ -1208,7 +1246,7 @@ before it is merged.
 \end{tikzpicture}
 \caption{Development loop with human review.}
 \label{fig:agentic}
-\end{figure*}
+\end{figure}
 
 Code that looks right can still be wrong, so the cost and routing parts get
 extra checks. The published depth--speed function \cite{Pregnolato17} gives
@@ -1294,7 +1332,8 @@ offices, so requests are sent in week one and the fallback data described
 under Data Acquisition are used if records arrive late.
 Table~\ref{tab:plan} gives the plan.
 
-\begin{table}[!t]
+\begin{table}[ht]
+\singlespacing
 \caption{Twelve-Week Plan}
 \label{tab:plan}
 \centering
@@ -1339,13 +1378,16 @@ simulated scenarios. The barangay mentioned a boat \cite{Catli26}; where water
 is deeper than the closure depth of every road vehicle, boat rescue would be
 needed, and it is left to future work.
 
-\section*{Acknowledgment}
-The author thanks the Institute of Computer Science, University of the
-Philippines Los Ba\~{n}os, and her faculty adviser for their guidance. The
-author also thanks Hon.\ Jeramine R.\ Catli and SK Councilor Alliyah Elevado
-of Barangay Lingga for the interview.
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%% REFERENCES
+\clearpage
+\singlespacing
+\renewcommand{\refname}{LITERATURE CITED}
+\makeatletter
+\renewcommand\bibsection{%
+\section{\refname}\@mkboth{\MakeUppercase{\refname}}{\MakeUppercase{\refname}}}
+\renewcommand{\@biblabel}[1]{(#1)\hfill}
+\makeatother
+
 \begin{thebibliography}{99}
 
 % --- Study area -------------------------------------------------------------
@@ -1487,8 +1529,5 @@ of Barangay Lingga for the interview.
 
 \end{thebibliography}
 
-\begin{biographynophoto}{Mary Eunice S. Magnaye}
-Biography to be added by the author.
-\end{biographynophoto}
-
+\end{mainmatter}
 \end{document}
