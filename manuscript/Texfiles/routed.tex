@@ -1,0 +1,1494 @@
+\documentclass[journal]{./IEEE/IEEEtran}
+\usepackage{cite,graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz,array}
+\usepackage{url}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc}
+
+% ---- diagram styles (footnotesize text so figures stay readable at print size) ----
+\tikzset{
+ blk/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.9cm, text width=3.2cm, inner sep=3pt, fill=gray!8},
+ dbx/.style={blk, fill=blue!10},
+ term/.style={draw, rounded corners=7pt, align=center, font=\footnotesize, minimum height=0.8cm, inner sep=4pt, fill=green!10},
+ dec/.style={draw, diamond, aspect=2.2, inner sep=1pt, align=center, font=\footnotesize, fill=yellow!15},
+ uc/.style={draw, ellipse, align=center, font=\footnotesize, text width=3.0cm, inner sep=1pt, minimum height=0.9cm},
+ grp/.style={draw, rounded corners=6pt, dashed, gray!70},
+ arr/.style={-{Latex[length=2.2mm]}, thick},
+ lab/.style={font=\scriptsize, fill=white, inner sep=1pt},
+}
+\newcommand{\actor}[3]{%
+ \draw (#1,#2+0.55) circle (0.15);
+ \draw (#1,#2+0.4)--(#1,#2-0.05) (#1-0.25,#2+0.25)--(#1+0.25,#2+0.25)
+       (#1,#2-0.05)--(#1-0.2,#2-0.45) (#1,#2-0.05)--(#1+0.2,#2-0.45);
+ \node[font=\footnotesize, align=center, below] at (#1,#2-0.45) {#3};}
+% Two wireframes side by side; shows a placeholder until the Figma export exists
+\newcommand{\wpair}[5]{%
+ \begin{figure*}[!t]\centering
+ \IfFileExists{#1}{\includegraphics[height=#5]{#1}}%
+  {\fbox{\parbox[c][#5][c]{0.42\textwidth}{\centering\footnotesize [Figma export: #1]}}}\hfill
+ \IfFileExists{#2}{\includegraphics[height=#5]{#2}}%
+  {\fbox{\parbox[c][#5][c]{0.42\textwidth}{\centering\footnotesize [Figma export: #2]}}}
+ \caption{#3}\label{#4}\end{figure*}}
+
+% Highlight box for key passages (remove or change the colors for the final copy)
+\newcommand{\keybox}[1]{\par\noindent\fcolorbox{orange!70!black}{yellow!15}{%
+ \parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule\relax}{\footnotesize #1}}\par\medskip}
+
+\newcommand{\SPTITLE}{ROUTED: A Flood-Aware Web-GIS for Rescue Routing and Spatial Accessibility Analysis in Barangay Lingga, Calamba City}
+\newcommand{\ADVISEE}{Mary Eunice S. Magnaye}
+\newcommand{\ADVISER}{Aldrin Joseph J. Hao}
+\newcommand{\BSCS}{Bachelor of Science in Computer Science}
+\newcommand{\ICS}{Institute of Computer Science}
+\newcommand{\UPLB}{University of the Philippines Los Ba\~{n}os}
+\newcommand{\REMARK}{\thanks{Presented to the Faculty of the \ICS, \UPLB\
+                             in partial fulfillment of the requirements
+                             for the Degree of \BSCS}}
+\markboth{CMSC 190 Special Problem, \ICS}{}
+\title{\SPTITLE}
+\author{\ADVISEE~and~\ADVISER%
+\REMARK
+}
+\pubid{\copyright~2026~ICS \UPLB}
+
+% hyperref is loaded last so that links in the references are clickable
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Barangay Lingga in Calamba City, Laguna, is a low-lying lakeside community
+that experiences flooding associated with monsoon rainfall and changes in
+the level of Laguna de Bay. Flood conditions vary across streets and over
+time, affecting road passability and access to evacuation centers and
+communities. This special problem proposes ROUTED, a flood-aware Web-GIS
+platform for integrating geographic data, visualizing flood and road
+conditions, conducting spatial accessibility analysis, and supporting
+emergency evacuation and rescue routing. The platform will organize
+OpenStreetMap road data, existing flood hazard information, terrain
+elevation, lake-level records, evacuation centers, rescue bases, and community
+demand locations in a spatial database. Its WebGIS interface will provide
+interactive map layers and spatial queries, display flood-affected and
+potentially inaccessible areas, and present road vulnerability and
+evacuation accessibility results. A network-analysis component will
+translate flood depth into vehicle-specific road travel times and closures,
+compute evacuation routes, and support multi-stop emergency rescue routing
+under vehicle-capacity and time-window constraints. A companion mobile
+application will allow field reporters to view road conditions and submit
+georeferenced road-status reports. Historical lake-level and incident
+records will calibrate and replay flood scenarios, and georeferenced field
+reports will update road conditions as they arrive. The proposed platform
+will be evaluated using simulated flood scenarios in terms of
+spatial-analysis correctness, accessibility results, routing performance,
+update responsiveness, and usability under constrained connectivity. The
+study will use existing data and published relationships; it will not deploy
+sensors or develop a new flood model.
+\end{abstract}
+
+\begin{keywords}
+Web-GIS, flood hazard mapping, spatial accessibility analysis, road
+vulnerability, network analysis, flood evacuation, emergency rescue,
+spatial decision support system, Laguna de Bay
+\end{keywords}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Why is the topic of interest?}
+Flooding is among the most damaging natural hazards. About 1.81 billion
+people, roughly 23\% of the world's population, live with substantial
+flood exposure, most of them in low- and middle-income countries
+\cite{Rentschler22}. The Philippines is especially affected. Tropical
+cyclones bring a large share of its rainfall \cite{Bagtasa17}, and the
+National Disaster Risk Reduction and Management Plan 2020--2030 sets the
+policy frame for preparedness and response \cite{NDRRMP20}.
+
+Barangay Lingga in Calamba City, Laguna, is a low-lying lakeside community
+near Laguna de Bay and the San Juan River, about 2~km from the city
+poblacion. Monsoon rain and lake overflow flood it \cite{Aguila25}. The
+2020 census counted 6,193 residents, and the 2015 census recorded 1,391
+households with an average of 4.35 members \cite{PhilAtlasLingga}. Local
+news and community reports name Purok~5 and Purok~6 as the worst-hit areas,
+where residents report rising water whenever the lake climbs
+\cite{ANC,ABSCBN}. The barangay councilor interviewed for this study also
+named Purok~5 and Purok~6, which are near the lake, as the areas that need
+the closest watching during heavy rain \cite{Catli26}. Household counts per
+purok are still to be requested from the barangay council.
+
+The Laguna Lake Development Authority (LLDA) watches the lake against a
+critical high-water mark of 12.50~m and a critical low-water mark of
+10.50~m \cite{Inq2026a}. In 2026 the lake passed the high mark on
+29~August (12.58~m) and reached 12.67~m on 1~September
+\cite{Inq2026a,Inq2026b}. Earlier peaks include 24~July 2025, when the LLDA
+reported 12.51~m at 10:00 a.m. \cite{DZRH25} and a photo caption gives
+12.62~m the same day during Typhoon Wipha and the southwest monsoon
+\cite{SOPA25}; 13.06~m on 12~November 2020 during Typhoon Ulysses
+\cite{Inq2020b}; and about 13.9~m during Typhoon Ondoy in 2009
+\cite{Inq2013}. An LLDA official has said that flooding along the shore can
+last about a month, until the lake returns to its normal level
+\cite{Inq2020}.
+
+
+Depth on the ground in Lingga has so far been described by hazard maps and
+news reports, not by measurements. The 5-year flood hazard map for Calamba
+from the UP DREAM/LiPAD portal \cite{LiPAD} will supply depth classes for
+the barangay; its high-hazard class refers to depths above 1.5~m, and the
+class for each part of Lingga will be read from the map.
+
+For shelter, the Calamba City Government publishes a map of emergency
+shelters \cite{CalambaStoryMap}, and the city disaster office
+(CDRRMO) runs a 24-hour command center for medical, transport, and rescue
+requests \cite{CDRRMO}. The number, names, and capacities of the evacuation
+centers that serve Lingga will be requested from the CDRRMO and the
+barangay council.
+
+How fast rescue reaches households depends on which roads can be used.
+Depth is uneven: it changes along one street, between the main road and
+the alleys, and over the course of an event as water rises and falls.
+Emergency rescue is prioritized because many residents refuse to leave
+their homes during pre-emptive evacuation advisories out of fear that
+their houses and belongings will be robbed or looted while unattended,
+and local responders cannot force them to evacuate during precautionary
+stages \cite{ODI14,Cabrera26,Ong25}. Consequently, residents remain behind
+until floodwaters rise to life-threatening levels inside narrow alleys
+(\textit{eskinitas}), turning preventable evacuations into urgent,
+multi-stop emergency rescue missions. A road open in the morning may be
+closed by afternoon, and a road closed to a car may still be open to a
+high-clearance rescue vehicle. Responders have to decide, again and again
+and under time pressure, which roads are usable for which vehicles, where
+evacuees should go, and in what order stranded households should be
+rescued. These are shortest-path and vehicle-routing decisions on a road
+graph whose costs and structure change while the operation is under way.
+
+The focus on rescue also reflects local preference. In an interview, a
+barangay councilor (\textit{konsehal}), assisted by a Sangguniang Kabataan
+councilor, named emergency rescue as the operation the system should
+prioritize. Responders need to know quickly where residents need help and
+which roads are safe for the rescue team, and the councilor added that this
+would also help evacuation and relief distribution \cite{Catli26}. The
+literature on evacuation reluctance describes why residents often stay
+behind \cite{ODI14,Cabrera26,Ong25}. The consultation was informal and
+involved two officials, so it motivates the design and is not treated as
+representative evidence (Section~\ref{sec:consult}).
+
+\subsection{What is the background on the previous solutions, if any?}
+Earlier work has dealt with the parts of this problem one at a time. Flood
+inundation can be estimated with hydrodynamic and hydrological models
+\cite{Teng17,Bates21}, satellite radar \cite{Twele16}, and deep learning
+\cite{Bentivoglio22}. Near-real-time inundation maps have been generated
+on the web with the height above nearest drainage method
+\cite{LiDemir22,LiMount22}, and Project NOAH has put flood hazard
+information on the web for the Philippine public \cite{Lagmay17}.
+
+The effect of floodwater on driving has been described by a depth--speed
+function \cite{Pregnolato17}. Some studies overlay inundation on road
+networks to find closed roads and measure accessibility \cite{Alabbad24},
+others find evacuation routes from flood susceptibility layers
+\cite{Suwanno23}, and recent ones tie time-varying flood conditions to
+evacuation or ambulance routing \cite{FLOAT,An25,Lupa26}. On the emergency
+logistics side, disaster operations have been surveyed
+\cite{Altay06,Caunhye12}, and vehicle routing with capacity and time
+windows has been studied with many heuristics
+\cite{Clarke64,Prins04,Dorigo96,Glover89,Vidal22}. Web-based flood
+decision support exists as well, such as a cyberGIS multi-criteria system
+\cite{ZhangCyberGIS19} and a browser-based routing tool built for Iowa
+\cite{Alabbad24}.
+
+\subsection{What is the background on potential solutions}
+Each piece needed for flood-aware routing already exists. A road network
+can be stored as a weighted graph $G=(V,E)$ built from OpenStreetMap with
+OSMnx \cite{Boeing17}. Flood depth can be turned into vehicle speed with a
+published relation \cite{Pregnolato17}, with closure depths for each
+vehicle type \cite{Kramer16}. Evacuation to a shelter is a shortest-path
+problem solved exactly by Dijkstra's algorithm \cite{Dijkstra59} or A*
+\cite{Hart68}. Multi-stop emergency rescue routing is a vehicle routing
+problem with time windows \cite{Kallehauge05}, which hybrid genetic search
+handles well \cite{Vidal22,Wouda24}. A web interface can then give the
+results to people who have no special software.
+
+The pieces do not fit together automatically. Benchmark routing work
+assumes fixed travel costs \cite{Vidal22,Uchoa17}, while flood conditions
+change, are forecast with error, and can remove roads from the network.
+Time-dependent routing assumes speed patterns known in advance
+\cite{Ichoua03,Cooke66}. The depth--speed function comes from limited data
+and has not been checked against Philippine roads or vehicles
+\cite{Pregnolato17}. Whether the combined pieces improve response
+operations has not been settled in the literature examined
+(Section~\ref{sec:rrl}).
+
+\subsection{What was attempted in the present effort (research project)?}
+This special problem proposes to build and test a system for Barangay
+Lingga that joins these pieces. A server holds the road graph and the
+current flood state. A web dashboard lets dispatchers see the flood state,
+request evacuation routes, and plan emergency rescue operations. A mobile
+app, kept deliberately small, lets field reporters see the map and flag a
+road as passable, slow, or closed. The server turns depth into travel times
+for a passenger car and a high-clearance rescue vehicle, and when a flag or a
+lake-level change affects a planned route, it recomputes the route.
+
+The choices follow from conditions in Lingga. Alleys and narrow streets
+call for a graph at street-segment level. Depth that varies by segment and
+vehicle calls for separate rules per vehicle class. Evacuation to the
+nearest shelter is a shortest-path problem with exact solutions, while
+multi-stop rescue routing is NP-hard and needs heuristics. Connections may
+fail during a flood, so the clients keep a local copy of the map and the
+phone app holds flags until it is back online.
+
+\subsection{What will be presented in this paper?}
+Section~\ref{sec:rrl} reviews related literature and states the research
+gap. Section~\ref{sec:method} describes the stakeholder consultation, the
+technology stack, data (historical and real-time), graph, cost and routing
+formulas, system diagrams, interface wireframes, development process, and
+evaluation plan. This is a proposal: nothing has been built yet and there
+are no results.
+
+\subsection{Significance of the Study}
+For the barangay and the city disaster office, the proposed WebGIS would
+provide a shared geographic view of flood information, road conditions,
+evacuation facilities, and potentially affected communities. Its spatial
+analysis functions would help users identify road segments affected by
+flooding, examine which communities may have limited access to evacuation
+centers, and review the geographic implications of changing road
+conditions. Evacuation routing and emergency rescue routing would provide
+additional decision-support functions based on the same spatial data.
+
+For computer science and GIS application development, the study examines
+how a web-based spatial information system can integrate heterogeneous
+geographic data, support spatial queries and network analysis, and present
+updated results under constrained connectivity. It also provides a local
+application of published flood-depth and vehicle-speed relationships.
+The system is intended to support, not replace, the decisions of local
+disaster officials. Its outputs will depend on the quality, resolution,
+and timeliness of the source data.
+
+
+\subsection{Objectives}
+The general objective is to design, implement, and evaluate ROUTED, a
+flood-aware Web-GIS platform for Barangay Lingga, Calamba City, that
+integrates geographic information, provides interactive flood and
+road-condition mapping, performs spatial accessibility and network
+analysis, and supports evacuation and rescue routing as flood conditions
+change.
+
+Specifically, the study aims to:
+\begin{enumerate}
+\item integrate available geographic datasets, including road networks,
+terrain elevation, flood hazard information, lake levels, evacuation
+centers, rescue bases, and community demand locations, in a spatial
+database, and present them through an interactive WebGIS interface for
+layer viewing, feature queries, and display of flood conditions and
+analysis results;
+\item perform spatial overlay and network-based accessibility analysis,
+using vehicle-specific travel times and closures derived from flood depth
+and published depth--speed and closure-depth relationships, to identify
+flood-affected road segments, potentially isolated communities, and
+community locations with limited access to evacuation centers under
+selected flood scenarios;
+\item implement evacuation shortest-path analysis and multi-stop emergency
+rescue routing with vehicle-capacity and time-window constraints, and
+update the map layers and affected routes as georeferenced field reports
+of road conditions arrive; and
+\item evaluate the platform through simulated flood scenarios in terms of
+spatial-data and analysis correctness, accessibility results, routing
+performance, update responsiveness, and usability under constrained
+connectivity.
+\end{enumerate}
+
+
+\subsection{Scope and Limitations}
+The study covers Barangay Lingga and the roads needed to reach nearby
+evacuation centers and rescue bases. The primary output is a WebGIS platform
+that integrates and displays available geographic information and
+provides spatial analysis for flood-related decision support. Its map
+layers will include the road network, barangay boundary, available
+terrain and flood hazard information, lake-level scenarios, evacuation
+centers, rescue bases, and aggregated or synthetic community demand locations.
+The WebGIS will support interactive layer viewing and feature queries,
+spatial overlay of flood information with roads and community locations,
+and network-based accessibility analysis to identify potentially
+inaccessible locations and access to evacuation centers under selected
+conditions.
+
+The platform will also include flood-aware network-analysis functions.
+These will derive vehicle-specific road travel times and closures from
+flood depth, compute evacuation routes, and plan multi-stop rescue
+operations. Results will be presented geographically through the WebGIS.
+A companion mobile application for field reporters will display the map
+and allow users to submit georeferenced road-status flags. The mobile
+application has no turn-by-turn navigation, and route planning remains
+within the WebGIS platform. Flood-depth information will come from
+existing hazard maps, official or locally obtained records, scenarios
+derived from lake levels, and field reports. A threshold-based flood alert
+banner, tied to the LLDA critical lake level, is included as a display
+function; the study does not produce flood forecasts. Boats are not
+modeled, because the road graph covers road vehicles only.
+
+The study does not build sensors or other hardware, does not develop a
+new flood or hydrodynamic model, and does not replace the dispatch systems
+of the city disaster office. It also proposes no new flood-depth,
+depth--speed, shortest-path, or vehicle-routing formulas. The study uses
+published relationships and established algorithms, so its outputs
+depend on the suitability and quality of those sources for Philippine
+roads and vehicles. The depth--speed function was fitted mainly to
+passenger-car data, and no published function covers high-clearance
+vehicles in deeper water; this case will use published values and undergo
+sensitivity testing. The WebGIS will not be presented as a live flood
+monitoring system: its updates depend on available records, selected
+scenarios, and user-submitted reports. Evaluation will use simulated
+scenarios and, if possible, feedback from local officials; it will not
+constitute a live test during an actual flood. Results apply to Barangay
+Lingga and should not be assumed to apply to other locations without
+further testing. Part of the code will be written with an AI coding
+assistant under human review (Section~\ref{sec:agentic}).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Review of Related Literature}
+\label{sec:rrl}
+
+This is a targeted review, not a systematic one. It follows the order of
+the proposed system: flood information, road disruption, network routing,
+rescue vehicle routing, and web-based decision support. Statements about
+what the literature lacks refer to the studies examined here and not to the
+whole field. A dagger ($\dagger$) marks studies assessed from abstracts and
+available text only.
+
+\subsection{Flood Inundation Mapping}
+Inundation estimates come from hydrodynamic and hydrological models, remote
+sensing, and machine learning. Teng et al.\ review modeling methods and
+their uncertainty \cite{Teng17}, and Bates et al.\ show large-scale hydraulic
+hazard modeling \cite{Bates21}. Twele et al.\ describe an automated
+processing chain for Sentinel-1 radar images \cite{Twele16}, and Bentivoglio
+et al.\ review deep learning for flood mapping \cite{Bentivoglio22}. Li and
+Demir built a web system that generates inundation maps with the height
+above nearest drainage method \cite{LiDemir22}, and Li et al.\ analyze its
+uncertainty \cite{LiMount22}. For flooding driven by a water level, such as
+a lake, the simplest approach is the bathtub model, which floods every cell
+below the water level. Poulter and Halpin show that the result depends on
+the terrain resolution and on whether a cell must be connected to open
+water to flood \cite{Poulter08}.
+
+In the Philippines, Project NOAH put near-real-time hazard information and
+flood maps on the web \cite{Lagmay17}. The program is now run by the UP
+Resilience Institute, and in August 2026 the Department of Budget and
+Management released PHP~1~billion to the University of the Philippines
+System for it, of which PHP~935~million is for research services and
+PHP~65~million for program management \cite{DBM26,DT26}. The release
+mentions AI-enhanced modeling, LiDAR mapping, and data analytics for
+real-time hazard assessment and predictive flood scenarios \cite{DBM26}, and
+the project lead has described an impact-based forecast, still in
+development, meant to show a day ahead where flooding may occur and how it
+may affect roads, buildings, and traffic \cite{DT26}. These are funding
+announcements and press statements. They do not show which products reach
+barangay or road level, or how accurate they are.
+
+Mapping products differ in whether they give extent only or depth, in
+resolution, in revisit interval, and in delay. Satellite products depend on
+when the satellite passes, and model-based products depend on forcing data
+and terrain quality \cite{Teng17,Bentivoglio22}. Mapping studies are usually
+checked against reference inundation data and not against the routing
+results that depend on them, so it is not established whether a given
+product is accurate and fast enough for road-level routing.
+
+\subsection{Flood-Induced Road Disruption}
+Pregnolato et al.\ built a depth--disruption function from the scientific
+and safety literature that relates floodwater depth to the maximum safe
+vehicle speed, and they treat a road as impassable only at a depth of
+30~cm \cite{Pregnolato17}. They note that road type, capacity, and other
+factors also matter and that the underlying data are limited, and that 4WD
+and off-road vehicles may drive safely in 45~cm or even 90~cm of water but
+there were too few data to fit a separate curve for them
+\cite{Pregnolato17}. Kramer et al.\ ran flume experiments on scaled vehicle
+models and recommend fording-depth limits of 0.3~m for passenger cars and
+0.6~m for emergency vehicles \cite{Kramer16}. A simpler and common approach
+overlays inundation on the road network and closes every affected road.
+Alabbad et al.\ do this in Iowa and also check bridge overtopping with
+elevation data \cite{Alabbad24}.
+
+Depth is thus the main explanatory variable, and closure is often binary.
+Flow velocity, debris, road class, and the carry-over of mapping
+uncertainty into travel costs are not handled by depth-only models, and the
+function has not been calibrated for Philippine roads and fleets in the
+studies examined. This component links flood products to routing, because it
+decides what cost or closure state each road segment hands to the routing
+layer.
+
+\subsection{Flood-Aware Network Routing}
+Shortest-path methods are mature. Dijkstra's algorithm \cite{Dijkstra59}
+and A* \cite{Hart68} are standard exact methods, time-dependent shortest
+paths have a long theory \cite{Cooke66}, and OSMnx builds routable graphs
+from OpenStreetMap \cite{Boeing17}. Flood-aware applications include a GIS
+study of evacuation routes with flood susceptibility layers in Nakhon Si
+Thammarat, Thailand, which reports longer travel times under flooding
+\cite{Suwanno23}, and a web tool that recomputes shortest paths under
+return-period scenarios \cite{Alabbad24}. Newer studies tie time-varying
+flood conditions to routing: a time-dependent evacuation formulation on the
+Marikina City network that compares flood-aware and shortest-path routing
+in simulation$^\dagger$ \cite{FLOAT}, a coupled flood and road model for
+dam-break evacuation$^\dagger$ \cite{An25}, and a satellite-derived flood
+layer used for ambulance routing$^\dagger$ \cite{Lupa26}.
+
+Many studies rely on static scenarios such as return-period maps or
+susceptibility layers \cite{Suwanno23,Alabbad24}. Studies with time-varying
+floods mostly use simulated depth series, and the Marikina study reports
+that flood-aware routes lower exposure at the cost of longer travel time
+\cite{FLOAT}. The Iowa system closes flooded segments outright and computes
+distance-based paths \cite{Alabbad24}. Evidence is thin on how often new
+observations should trigger recomputation, how stale data affect route
+safety, and how closures and reopenings should be passed along.
+
+\subsection{Emergency Rescue and Vehicle Routing}
+The capacitated vehicle routing problem (CVRP) and its time-window variant
+(VRPTW) are heavily studied \cite{Solomon87,Kallehauge05}. Established
+methods include the savings algorithm \cite{Clarke64}, genetic algorithms
+with a split procedure \cite{Prins04}, ant colony optimization
+\cite{Dorigo96}, and tabu search \cite{Glover89}. Vidal's open-source hybrid
+genetic search is a strong reference implementation on standard CVRP
+benchmarks \cite{Vidal22,Uchoa17}. It is specialized to the capacitated
+problem, and PyVRP, an open-source package built on the same method,
+extends it to time windows \cite{Wouda24}. Disaster emergency logistics has
+been surveyed \cite{Altay06,Caunhye12}, including a hierarchical clustering
+and routing procedure for large-scale disaster operations \cite{Ozdamar12}.
+Dynamic vehicle routing has been reviewed \cite{Pillac13}, time-dependent
+travel times have been used in dispatching \cite{Ichoua03}, and an arc
+routing formulation with time-dependent travel times and paths has been
+reported \cite{Vidal20arc}. A recent study couples rainfall-dependent
+vehicle speeds with an emergency routing model and a hybrid
+metaheuristic$^\dagger$ \cite{Zhang25}, so hazard-dependent speeds have
+started to enter emergency routing.
+
+Benchmark CVRP work assumes fixed travel costs \cite{Vidal22,Uchoa17}, and
+time-dependent variants assume speed functions known in advance
+\cite{Ichoua03,Vidal20arc}. Flood conditions may instead be forecast with
+error, revised during the operation, and able to remove edges from the
+network. In the studies examined, no algorithm is shown to be best on
+flood-dependent instances, and the handling of flooded stranded households,
+partial service, and rerouting of vehicles already on the road is not
+established.
+
+\subsection{Web-GIS and Spatial Decision Support}
+Zhang et al.\ present a cyberGIS multi-criteria system that uses
+high-performance computing, weighted sum and TOPSIS ranking, and social
+vulnerability, applied to a past flood in Austin, Texas
+\cite{ZhangCyberGIS19}, building on the cyberGIS concept \cite{Wang10}.
+Earlier decision support for flood management coupled hydrodynamic,
+forecasting, and economic models \cite{Ahmad06}. The Iowa routing decision
+support system is a browser-based tool for non-expert users, with a spatial
+database, an API layer, precomputed shortest paths, gauge-linked flood
+stage scenarios, and facility allocation functions \cite{Alabbad24}.
+
+These systems generally assume good connectivity and a library of
+precomputed scenarios, and most give static scenarios or rankings instead
+of continuously recomputed multi-stop plans. None of the examined texts
+reports measurements under low bandwidth, delayed data, partial
+observations, or frequent flood-layer updates, and none reports use by
+Philippine local disaster offices.
+
+\subsection{Comparative Summary}
+Table~\ref{tab:compare} compares representative studies on the capabilities
+that matter for this proposal. A check mark means the capability is
+explicitly demonstrated, a tilde that it is partial (for example a scenario
+library, a binary closure, or a simulated input), a dash that it is not
+addressed, and a question mark that the available text does not settle it.
+The ratings are one reader's coding, and entries for dagger-marked studies
+rest on abstract-level information.
+
+\begin{table}[!t]
+\caption{Comparison of Representative Studies}
+\label{tab:compare}
+\centering
+\footnotesize
+\begin{tabular}{lccccc}
+\hline
+Study & Flood & Edge & Multi- & Web & Oper. \\
+      & input & cost & stop   & GIS & eval. \\
+\hline
+Suwanno \cite{Suwanno23}   & $\sim$ & $\sim$ & --     & ?      & $\sim$ \\
+Alabbad \cite{Alabbad24}   & $\sim$ & $\sim$ & --     & \checkmark & $\sim$ \\
+FLOAT$^\dagger$ \cite{FLOAT}  & $\sim$ & \checkmark & -- & ?  & $\sim$ \\
+An$^\dagger$ \cite{An25}   & $\sim$ & ?      & --     & --     & $\sim$ \\
+Lupa$^\dagger$ \cite{Lupa26} & \checkmark & $\sim$ & -- & ?   & $\sim$ \\
+Zhang (rescue)$^\dagger$ \cite{Zhang25} & -- & $\sim$ & \checkmark & --  & $\sim$ \\
+Zhang (cyberGIS) \cite{ZhangCyberGIS19} & $\sim$ & --  & --     & \checkmark & $\sim$ \\
+Vidal \cite{Vidal22}       & --     & --     & \checkmark & -- & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Research Gap}
+The gap is not that flood mapping, spatial decision support, and routing
+have never been combined. Existing studies demonstrate web-based flood
+mapping, GIS-based road disruption analysis, flood-aware route finding, and
+spatial decision support. However, in the studies examined, there is
+limited evidence of a barangay-scale Web-GIS that brings together
+geographic data integration, interactive flood and road-condition
+visualization, spatial accessibility analysis, field-based map updates,
+and operational evacuation and rescue routing in one workflow. In
+flood-prone lakeside communities, residents frequently delay departure
+during early advisories out of fear of burglary, leaving emergency
+responders to execute perilous rescues once water levels breach safe
+passage in narrow alleys \cite{ODI14,Cabrera26,Ong25}. In particular, the
+literature examined provides limited evidence on how frequently updated
+flood and road information can be translated into spatially explicit
+assessments of road vulnerability and access to evacuation facilities, and
+how those assessments can be presented through a lightweight WebGIS for
+local disaster-response users.
+
+For Barangay Lingga, this proposal addresses the following questions:
+\begin{enumerate}
+\item How can available terrain, flood, road, facility, and community
+data be integrated and represented in a spatial database for a
+barangay-scale WebGIS?
+\item How can spatial overlay and network analysis be used to visualize
+flood-affected road segments, identify potentially inaccessible areas,
+and assess access from community locations to evacuation centers?
+\item How can changing flood depth and field-reported road conditions be
+translated into vehicle-specific road costs and closures for evacuation
+and rescue network analysis?
+\item How can the WebGIS present spatial analysis results and updated
+evacuation and rescue plans through an interface that remains usable under
+weak or intermittent connectivity?
+\item How do the spatial accessibility results and flood-aware routing
+plans compare with results produced using fixed or non-flood-aware
+conditions in simulated scenarios?
+\end{enumerate}
+Two points remain open and are limitations of this proposal: calibration
+of depth--speed relations against observed Philippine road behavior, and
+documentation of how local disaster offices currently conduct spatial
+assessment and route planning. The latter will be treated as a working
+assumption until confirmed through consultation with local officials.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Stakeholder Consultation}
+\label{sec:consult}
+An informal interview was held with Hon.\ Jeramine R.\ Catli, Barangay
+Councilor of Barangay Lingga, with the help of Sangguniang Kabataan Councilor
+Alliyah Elevado \cite{Catli26}. Five questions were asked in Filipino and
+English: the general flooding situation, the priority operation, the
+flood-prone areas, the available vehicles and equipment, and how road
+conditions are reported and which map features would help. The answers are
+summarized in Table~\ref{tab:consult}. They come from two officials and are
+used to guide design, not as representative evidence.
+
+\begin{table*}[!t]
+\caption{Interview Answers and Design Response}
+\label{tab:consult}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.4cm}|p{7.0cm}|p{7.0cm}|}
+\hline
+Topic & Answer (paraphrased) & Design response \\
+\hline
+Flooding & Areas near the lake, mainly Purok~5 and 6, are affected most. Heavy,
+continuous rain raises the water, and motorcycles and small vehicles have the
+most trouble passing. &
+Study focus on these puroks; separate rules per vehicle class
+(Table~\ref{tab:vehicle}). \\
+\hline
+Priority & Emergency rescue should be the main focus: find quickly where
+residents need help and which roads are safe for the rescue team. It would
+also help evacuation and relief. &
+Rescue routing is the central function; evacuation routing and accessibility
+analysis use the same road costs. \\
+\hline
+Flood-prone areas & Purok~5 and 6 need the most watching. Exact depth and
+duration have not been recorded and still need to be monitored and logged. &
+Depth and duration are treated as unknown; scenarios use hazard maps and the
+lake-level ladder; flags and flood marks are logged (Section~\ref{sec:histrt}). \\
+\hline
+Vehicles and equipment & The barangay should list its patrol vehicle,
+multicab, and other usable vehicles. A boat, life vests, and first-aid
+equipment would help if needed. &
+Vehicle classes, counts, and capacities are requested from the barangay
+(Table~\ref{tab:data}). Boats are outside the road model
+(Section~\ref{sec:limits}). \\
+\hline
+Reporting and map features & Information now passes through coordination among
+barangay officials, BHW, BQRT, SK, \textit{tanod}, and residents. A digital map
+with real-time updates, flood alerts, and alternative routes would help. &
+Field flags from these groups; update indicator with data age; threshold-based
+alert banner; alternative routes from re-planning. \\
+\hline
+\end{tabular}
+\end{table*}
+
+Three things were not obtained. The interview gave no flood depths, no
+duration of flooding, and no vehicle counts or capacities. Those items
+remain open and are taken up as data requests below.
+
+\subsection{Overview}
+The prototype, called ROUTED, is designed as a WebGIS platform supported
+by a spatial database, analysis services, and two user-facing clients.
+Its central function is to integrate geographic information and make it
+available for interactive mapping and spatial decision support. The web
+dashboard is the primary interface for dispatchers and administrators.
+It will present map layers for flood information, road conditions,
+evacuation centers, rescue bases, and community locations; allow users to
+inspect mapped features; and display the results of spatial overlay and
+accessibility analysis. From the same interface, dispatchers can request
+evacuation routes and emergency rescue routing plans. A companion mobile
+application allows field reporters to view the road-status map and submit
+georeferenced reports that update the corresponding spatial records.
+
+The platform's spatial-analysis workflow overlays available flood
+information with the road network and relevant locations. Road segments
+are assigned flood-related status and vehicle-specific travel costs.
+Network analysis then identifies routes and assesses whether community
+locations can reach selected evacuation centers under a given scenario.
+A separate rescue-routing function plans multi-stop rescues using
+vehicle capacity and time windows. When a new field report or scenario
+change affects the spatial road-condition layer, the server updates the
+affected network costs, refreshes relevant map information, and
+recomputes affected route results.
+
+Three conditions in Lingga shape the design. First, flood depth and road
+conditions can vary between the main road and narrow alleys, so the
+geographic database and road network must represent street segments at
+sufficient detail. Second, passenger cars and high-clearance rescue
+vehicles may have different passability limits, so the network analysis
+uses separate rules by vehicle class. Third, connectivity may be
+unreliable during floods, so clients retain a local copy of the map and
+the mobile application queues field reports until a connection returns.
+The WebGIS is a decision-support tool; its maps and analyses do not
+replace field verification or decisions by authorized responders.
+
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.93,transform shape]
+\draw[grp] (-1.9,-3.5) rectangle (1.9,3.3);
+\draw[grp] (4.5,-3.5) rectangle (10.3,3.3);
+\draw[grp] (12.9,-3.5) rectangle (17.1,3.3);
+\node[font=\footnotesize\bfseries] at (0,3.0) {Inputs};
+\node[font=\footnotesize\bfseries] at (7.4,3.0) {Server};
+\node[font=\footnotesize\bfseries] at (15.0,3.0) {Clients};
+\node[blk,text width=3.0cm] (s1) at (0,2.0)  {OpenStreetMap road network};
+\node[blk,text width=3.0cm] (s2) at (0,0.8)  {LiDAR terrain model};
+\node[blk,text width=3.0cm] (s3) at (0,-0.4) {Hazard maps (MGB, LiPAD)};
+\node[blk,text width=3.0cm] (s4) at (0,-1.6) {LLDA lake level};
+\node[blk,text width=3.0cm] (s5) at (0,-2.8) {Shelters, rescue bases, vehicles};
+\node[blk,text width=4.6cm] (etl) at (7.4,2.0)  {Ingestion and preprocessing};
+\node[dbx,text width=4.6cm] (db)  at (7.4,0.5)  {PostgreSQL with PostGIS:\\road graph, flood state, flags, jobs};
+\node[blk,text width=4.6cm] (core) at (7.4,-1.0) {Travel-time and routing:\\Dijkstra, VRPTW solver};
+\node[blk,text width=4.6cm] (api) at (7.4,-2.5) {API server};
+\node[blk,text width=3.4cm] (web) at (15.0,0.9)  {Web dashboard\\(dispatchers, administrators)};
+\node[blk,text width=3.4cm] (mob) at (15.0,-1.9) {Mobile app\\(field reporters: map and flags)};
+\draw[arr] (1.9,2.0) -- node[lab,above]{load} (etl.west);
+\draw[arr] (etl) -- (db);
+\draw[arr] (db) -- (core);
+\draw[arr] (core) -- (api);
+\draw (api.east) -- (11.6,-2.5) -- (11.6,0.9);
+\draw[arr,<->] (11.6,0.9) -- (web.west);
+\draw[arr,<->] (11.6,-1.9) -- (mob.west);
+\draw (11.6,-1.9) -- (11.6,-2.5);
+\node[lab,rotate=90] at (11.95,-0.5) {requests, flags, updates};
+\end{tikzpicture}
+\caption{System parts and data flow. Two-headed arrows carry requests and flags to the server and results back.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Technology Stack}
+Table~\ref{tab:stack} lists the stack. For each part it gives the reason the
+part suits Lingga and the main alternative that was set aside. Everything is
+free or open-source, so the prototype needs no paid license.
+
+\begin{table*}[!t]
+\caption{Proposed Technology Stack}
+\label{tab:stack}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.0cm}|p{3.8cm}|p{7.4cm}|p{3.6cm}|}
+\hline
+Layer & Choice & Reason tied to Barangay Lingga & Alternative set aside \\
+\hline
+Road graph & OpenStreetMap data through OSMnx, kept in memory as a directed graph (NetworkX) &
+Alleys and narrow streets must be separate edges. A barangay-sized graph (thousands of edges) fits in memory, so a changed travel time is a direct update with no precomputed index to rebuild. &
+pgRouting inside the database \\
+\hline
+Spatial store & PostgreSQL with PostGIS &
+Putting flood layers on road segments is a spatial join. Flood states with timestamps, flags, vehicles, and job records fit one transactional store with spatial indexes. &
+Flat files, which do not allow safe multi-user updates \\
+\hline
+Shortest path & Dijkstra's algorithm, with A* as an option &
+Exact and fast at this size, and a closed road is simply removed from the graph. Speed-up indexes such as contraction hierarchies must be rebuilt whenever costs change. &
+Contraction hierarchies \\
+\hline
+Rescue routing & PyVRP (hybrid genetic search with time windows), with the savings algorithm as a baseline &
+Multi-stop routing with time windows is NP-hard, so a heuristic is needed. Plans are solved again whenever conditions change, which favors a fast solver. &
+Exact integer programming, which is too slow to repeat \\
+\hline
+API & FastAPI (Python) &
+The routing and travel-time code runs in the same process, with no service boundary to cross on each request. Long rescue-planning jobs run in the background and return the best plan found so far. &
+A separate routing service \\
+\hline
+Web dashboard & MapLibre GL JS with a PMTiles vector basemap and a service worker &
+The basemap for one barangay is a single small file that can be cached on the device, so panning and zooming need no new tile requests. The map shows the required OpenStreetMap credit. &
+Leaflet with raster tiles \\
+\hline
+Mobile app & Installable web app that reuses the same map code, with an offline queue for flags &
+Reporters need only a map and a flag form. A web app avoids app-store distribution, shares code with the dashboard, and can hold flags until the connection returns. &
+A native Android app \\
+\hline
+Updates & REST requests that carry only changed segments, with polling or server-sent events &
+Small messages survive weak links, and no permanent connection is needed. &
+WebSocket push \\
+\hline
+Deployment & Docker Compose, run locally with an offline LAN mode &
+Mobile data may fail in a flood. A laptop server at the barangay hall can serve the same clients over a local network. &
+Cloud-only hosting \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Deployment and Alternatives for Testing}
+The study delivers ROUTED as a prototype that runs on one laptop through
+Docker Compose, which costs nothing. A live deployment for the barangay
+depends on resources the study may not have, such as hosting fees,
+maintenance, and an agreement with the local government, so it is treated
+as future work. Where hosting is wanted, free or low-cost tiers of cloud
+platforms may be used for a demonstration, and their terms will be checked
+at that time. If no deployment is possible, the platform is tested in
+these ways: (1) on a local machine with the offline LAN mode, so clients
+on the same network can use it; (2) by simulation with the lake-level
+ladder and replayed past events; (3) by a recorded demonstration and a
+walkthrough of the Figma prototype with local officials; and (4) by a
+tabletop exercise in which officials plan a rescue on the dashboard for a
+given scenario. Results from alternatives (3) and (4) are reported as
+usability feedback and not as operational performance.
+
+\subsection{Data Acquisition}
+Table~\ref{tab:data} lists the datasets. Records from local offices matter
+most for checking the model and are the slowest to obtain, so requests
+should go out early. Household and incident data fall under the Data
+Privacy Act of 2012 (Republic Act 10173), so the system stores only
+aggregated or de-identified demand points, and photos attached to flags are
+optional. OpenStreetMap data are used under the Open Database License and
+credited on the map.
+
+\begin{table*}[!t]
+\caption{Datasets, Sources, and Intended Use}
+\label{tab:data}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.6cm}|p{5.4cm}|p{4.4cm}|p{4.4cm}|}
+\hline
+Data & Source & Use & Notes \\
+\hline
+Road network & OpenStreetMap (Geofabrik Philippines extract or an OSMnx query) &
+Graph $G=(V,E)$ with length, road class, and one-way tags &
+Compare with satellite imagery and a field visit; add missing alleys \\
+\hline
+Terrain elevation & UP TCAGP LiPAD open LiDAR DTM/DSM (1~m); Copernicus GLO-30 DEM as fallback &
+Ground elevation for depth in Eq.~(1) &
+Check LiPAD coverage of Calamba; confirm that the vertical datum matches the lake gauge \\
+\hline
+Static flood hazard & MGB flood susceptibility through GeoRiskPH; LiPAD 5-year hazard map \cite{LiPAD} &
+Baseline hazard layer and the fixed-routing baseline &
+Classes are depth ranges, not depth grids; downloads may need a data user agreement \\
+\hline
+Lake level & LLDA advisories and level sensor data &
+Stage $H(t)$ for scenarios and replay of past events &
+Request the time series from LLDA; reported peaks (Section~\ref{sec:intro}) give a first ladder \\
+\hline
+Barangay boundary and population & PSA census figures (via PhilAtlas \cite{PhilAtlasLingga}); boundaries from NAMRIA or OCHA/HDX &
+Study-area clip and demand weighting &
+Confirm the current boundary; get households per purok from the barangay \\
+\hline
+Buildings and demand points & OpenStreetMap building footprints; Overture Maps if coverage is better &
+Synthetic household demand and origins &
+Aggregate before storing \\
+\hline
+Shelters, rescue bases, vehicles & Barangay council and Calamba CDRRMO (city shelter map \cite{CalambaStoryMap}) &
+Destinations, rescue bases, vehicle classes, capacities &
+Primary data; obtain a signed data request. Include patrol vehicle, multicab, boats, life vests, and first-aid equipment named in the interview \cite{Catli26} \\
+\hline
+Flood marks and passability & Same offices, resident interviews, and flags from the mobile app &
+Checking closure depths and scenario depths; filling the missing depth and duration records &
+Record depth, date, and location \\
+\hline
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:access} shows the cost and access route of each dataset.
+All data and software in the prototype are free to use; the main cost is
+the time needed to obtain records from local offices. If a local record
+cannot be obtained in time, the study falls back to public hazard maps,
+synthetic demand points, and published lake levels, and states this
+limitation in the results.
+
+\begin{table}[!t]
+\caption{Cost and Access of Datasets}
+\label{tab:access}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.2cm}|p{1.3cm}|p{3.9cm}|}
+\hline
+Data & Cost & Access \\
+\hline
+Roads, buildings (OSM) & Free & Open download; ODbL credit required \\
+\hline
+LiDAR terrain (LiPAD); GLO-30 DEM & Free & Registration or data agreement; verify coverage \\
+\hline
+Hazard maps (LiPAD, MGB) & Free & Public portals \\
+\hline
+Census, boundaries & Free & PSA, NAMRIA, HDX \\
+\hline
+Lake level (LLDA) & Free & Public advisories; time series by request \\
+\hline
+Shelters, bases, vehicles & Free & Written request to CDRRMO and barangay \\
+\hline
+Flood marks, passability & Free & Interviews and a field visit with a phone \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Historical and Real-Time Data}
+\label{sec:histrt}
+% HIGHLIGHT
+\keybox{\textbf{Key data design.} ROUTED uses two kinds of flood data.
+\textbf{Historical data} calibrate the scenarios and let past events be
+replayed in the simulator. \textbf{Real-time data} update the road state
+while an event is under way, and come from field reports submitted through the
+mobile app together with the current lake level. The interview showed that
+exact flood depth and duration in Lingga have not been recorded
+\cite{Catli26}, so every flag the app collects also adds to the barangay's
+own historical record.}
+
+\emph{Historical data.} These are used to build the lake-level ladder,
+check scenario depths, replay past events, and test the depth--speed
+parameters. Sources are listed in Table~\ref{tab:histsrc}.
+
+\emph{Real-time data.} Three streams update the system.
+(1)~\textbf{Field flags from the mobile app.} A reporter marks a segment as
+passable, slow, or closed, or enters a measured depth. Each flag stores the
+segment, the position, a timestamp, and the reporter's role (for example
+barangay official, BHW, BQRT, SK, \textit{tanod}, or resident, the groups
+named in the interview \cite{Catli26}). A flag lapses after a set time unless
+renewed. (2)~\textbf{Lake level} from LLDA advisories, entered or fetched
+into the scenario engine as the stage $H(t)$. (3)~\textbf{Weather
+advisories} from PAGASA, shown on the dashboard for context. A threshold
+alert, shown as a banner when the lake level passes the 12.50~m critical
+mark, answers the request for flood alerts. It is a display rule and not a
+forecast.
+
+\emph{Logging for later use.} Every accepted flag, lake-level reading, and
+re-planning event is stored with its time. After an event, the log becomes
+historical data: it gives measured depths and closure times per segment for
+the next calibration. This is how the missing depth and duration records
+for Purok~5 and 6 would be built up over time.
+
+\emph{Limit within this study.} The study will not run during a real flood.
+The real-time path is tested with simulated flags and, if possible, flags
+entered by barangay volunteers in a drill or tabletop exercise. Real
+operational records can only accumulate after deployment, which is future
+work.
+
+\begin{table*}[!t]
+\caption{Historical and Real-Time Data Sources and How to Obtain Them}
+\label{tab:histsrc}
+\centering
+\footnotesize
+\begin{tabular}{|p{2.6cm}|p{3.8cm}|p{5.6cm}|p{4.2cm}|}
+\hline
+Data & Source & How to obtain & Use \\
+\hline
+\multicolumn{4}{|l|}{\textit{Historical}} \\
+\hline
+Lake level time series & Laguna Lake Development Authority (LLDA) &
+Written request to LLDA for daily or hourly stage records with the gauge
+datum; public advisories give peaks only &
+Lake-level ladder; replay of 2009, 2020, 2025, and 2026 events \\
+\hline
+Rainfall records & PAGASA (Climate Data Section) &
+Written request for daily rainfall from the nearest station; state the
+station and period &
+Link rain to lake rise; event selection \\
+\hline
+Flood hazard layers & MGB through GeoRiskPH; UP DREAM/LiPAD
+\cite{LiPAD}; Project NOAH \cite{Lagmay17} &
+Public portals; some downloads need registration or a data agreement &
+Baseline depth classes; fixed-routing baseline \\
+\hline
+Past flood extents & Archived Sentinel-1 radar scenes from the Copernicus
+program &
+Public download; process with an open flood-mapping workflow \cite{Twele16}
+&
+Check which areas of Lingga flooded in past events \\
+\hline
+Incident and rescue records & Barangay Lingga council and BDRRMC; Calamba
+CDRRMO \cite{CDRRMO} &
+Signed written request for logs of past rescues, flooded areas, dates, and
+vehicles used; aggregate before storing &
+Rescue demand patterns; checking simulated results \\
+\hline
+Flood marks and depths & Barangay officials, \textit{tanod}, residents &
+Interviews and a field visit; record location, date, and depth with a phone
+&
+Check scenario depths and closure depths \\
+\hline
+Vehicles and equipment & Barangay council; CDRRMO &
+Written inventory with type, number, capacity, and working condition &
+Vehicle classes and capacities in the VRPTW \\
+\hline
+\multicolumn{4}{|l|}{\textit{Real-time}} \\
+\hline
+Road-status flags & ROUTED mobile app, from the groups named in the interview &
+Created by the system; stored in PostGIS with time and reporter role &
+Live road state; later historical log \\
+\hline
+Current lake level & LLDA advisories and level data &
+Public advisories; ask LLDA whether a data feed is available &
+Stage $H(t)$ for scenarios and the alert banner \\
+\hline
+Weather advisories & PAGASA &
+Public bulletins, shown on the dashboard &
+Context for dispatchers \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Spatial Data Integration and Network Preparation}
+The study area and its geographic features are prepared as spatial
+datasets before they are used by the WebGIS. The drivable road network
+inside and around the barangay boundary is extracted with OSMnx and
+represented as a directed multigraph $G=(V,E)$. Each road edge stores
+its length, road class, normal speed, and geometry. Road geometries are
+checked against recent satellite imagery and, where possible, a field
+visit; missing alleys are added by hand. Lengths are computed in a
+projected coordinate system (UTM zone 51N), while geometries are stored
+in geographic coordinates for map display.
+
+The spatial database stores the barangay boundary, road geometries,
+available flood and terrain layers, evacuation centers, rescue bases, and
+aggregated or synthetic community demand locations. PostgreSQL with
+PostGIS supports spatial indexing and spatial queries. The data
+preparation process checks coordinate reference systems, geometry
+validity, missing attributes, and coverage of the study area. Flood
+information is overlaid with road segments to associate each segment
+with the relevant flood condition. The resulting road attributes are
+used both for map visualization and for the network-analysis component.
+
+The WebGIS will provide spatial overlay and network-based accessibility
+analysis. For a selected flood scenario, the system will identify road
+segments intersecting or affected by the available flood information,
+classify their passability using the study's vehicle-specific rules, and
+compute network access from community demand locations to evacuation
+centers. Locations for which no valid network path is found will be
+marked as potentially inaccessible under that scenario. These results
+are scenario-based assessments, not observations of real-time conditions.
+
+
+\subsection{Flood Depth and Edge Travel Time}
+\label{sec:cost}
+Every formula in this section comes from published work, and none is new.
+The study's own part is choosing parameters for Barangay Lingga and
+connecting the pieces in software. Table~\ref{tab:eqsource} gives the source
+of each equation and rule.
+
+\begin{table}[!t]
+\caption{Source of Each Equation and Rule}
+\label{tab:eqsource}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.7cm}|p{3.0cm}|p{2.9cm}|}
+\hline
+Item & Content & Source \\
+\hline
+Eq.~(1) & Depth from lake level and ground elevation, with a connectivity rule & Poulter and Halpin \cite{Poulter08} \\
+\hline
+Eq.~(2) & Depth--speed function for a passenger car & Pregnolato et al.\ \cite{Pregnolato17}, Eq.~(4) \\
+\hline
+Closure depth, car & 0.30~m & \cite{Pregnolato17,Kramer16} \\
+\hline
+Closure depth, high-clearance & 0.60~m & \cite{Kramer16}; \cite{Pregnolato17}, Table~2 \\
+\hline
+Eq.~(3) & Shortest path & Dijkstra \cite{Dijkstra59} \\
+\hline
+Eq.~(4) & VRPTW objective & Kallehauge et al.\ \cite{Kallehauge05}; Desrochers et al.\ \cite{Desrochers88} \\
+\hline
+Solver & Hybrid genetic search with time windows & Vidal \cite{Vidal22}; Wouda et al.\ \cite{Wouda24} \\
+\hline
+\end{tabular}
+\end{table}
+
+\emph{Depth.} The study builds no hydrodynamic model, so depth comes from
+existing products and one standard GIS rule. When a lake stage $H(t)$ (meters
+above sea level) is given, the bathtub rule with a connectivity condition
+\cite{Poulter08} applies. A cell floods only if its ground elevation $z_p$
+is below the water level and it is connected to open water, and then
+\begin{equation}
+d_p(t) = H(t) - z_p, \qquad z_p < H(t),\ p \text{ connected to the lake.}
+\end{equation}
+This ignores rainfall ponding, drainage, and waves \cite{Poulter08}. Depth
+classes from the published hazard maps are used as given. A field flag
+gives either a status (passable, slow, closed) or a measured depth. A
+measured depth is used as reported, a closed flag removes the segment, and
+a passable flag with no depth changes nothing. The latest observation for a
+segment is used, and a flag lapses after a set time unless renewed; the
+period will be agreed with the disaster office. Following the use of the
+maximum flood depth along a journey in \cite{Pregnolato17}, the depth of a
+segment is the largest depth found along it.
+
+\emph{Speed.} Pregnolato et al.\ \cite{Pregnolato17} fitted an empirical
+function ($R^2=0.95$) that gives the maximum acceptable speed $v$ in km/h
+for water depth $w$ in millimeters:
+\begin{equation}
+v(w) = 0.0009\,w^{2} - 0.5529\,w + 86.9448 .
+\end{equation}
+They name 30~cm as the limit for safe driving and treat a road as
+impassable only when that limit is reached, so Eq.~(2) is used for
+$0\le w<300$~mm. Because Eq.~(2) is a speed limit for safe control, the
+speed on a segment cannot exceed its normal speed, so a slower local road
+keeps its lower speed. Travel time on a segment is its length divided by the
+speed.
+
+\emph{Vehicle classes.} The function was fitted mainly to passenger-car
+data, and its authors say that 4WD and off-road vehicles may behave
+differently and that data were too few to fit separate curves
+\cite{Pregnolato17}. The study therefore uses published values and adds no
+new function (Table~\ref{tab:vehicle}). For a passenger car, Eq.~(2)
+applies and the road closes at 0.30~m, matching the 0.3~m limit that Kramer
+et al.\ found for passenger cars in flume experiments \cite{Kramer16}. For a
+high-clearance emergency vehicle the road closes at 0.60~m, which is the
+limit Kramer et al.\ give for emergency vehicles \cite{Kramer16} and the
+maximum wading depth for special vehicles in \cite{Pregnolato17}. Between
+0.30~m and 0.60~m no fitted function exists. The only published speed in
+that range is 8~km/h at a wading depth of 450~mm \cite{Pregnolato17}, and
+it is used as a constant crawl speed. This is the weakest part of the cost
+model, so it is listed as a limitation and tested by varying it.
+
+\begin{table}[!t]
+\caption{Speed and Closure Rules by Vehicle Class}
+\label{tab:vehicle}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.9cm}|p{2.9cm}|p{2.8cm}|}
+\hline
+Depth $w$ & Passenger car & High-clearance vehicle \\
+\hline
+$0\le w<300$~mm & Eq.~(2) \cite{Pregnolato17} & Eq.~(2) \cite{Pregnolato17} \\
+\hline
+$300\le w<600$~mm & Closed \cite{Pregnolato17,Kramer16} & 8~km/h \cite{Pregnolato17} \\
+\hline
+$w\ge 600$~mm & Closed & Closed \cite{Kramer16,Pregnolato17} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Routing Layer}
+\subsubsection{Evacuation routing}
+Evacuation to the nearest reachable shelter is a shortest-path problem on
+the flood-aware graph, with the segment travel times above as weights. For
+an origin $s$ and the set of shelters $\mathcal{G}$ open to the vehicle
+class, the route solves the standard problem \cite{Dijkstra59}
+\begin{equation}
+\min_{g\in\mathcal{G}}\ \min_{P:\,s\rightarrow g}\ \sum_{e\in P} t_e ,
+\end{equation}
+where $t_e$ is the travel time of segment $e$ and closed segments are
+removed from the graph. Dijkstra's algorithm \cite{Dijkstra59} solves it
+exactly for non-negative weights and can stop at the first shelter reached.
+A* \cite{Hart68} may be used with any admissible heuristic. If no shelter can
+be reached, the origin is flagged as unreachable. The optimality guarantee
+holds for one fixed set of travel times, so each result carries the time of
+the observations behind it.
+
+\subsubsection{Multi-stop rescue routing}
+Multi-stop emergency rescue operations are modeled as the vehicle routing
+problem with time windows (VRPTW) in its standard form
+\cite{Kallehauge05,Desrochers88}, dispatching capacity-constrained rescue
+vehicles from staging bases to pick up stranded households within urgent
+time windows and transport them to evacuation centers. There is a staging
+base (depot), a set of stranded households with rescue demands and time
+windows $[a_i,b_i]$, rescue vehicles with capacity $C$, and arc costs
+$c_{ij}$ with travel times. The objective is the total travel cost,
+\begin{equation}
+\min \sum_{k\in K}\ \sum_{(i,j)\in A} c_{ij}\,x_{ijk},
+\end{equation}
+where $x_{ijk}=1$ if vehicle $k$ drives arc $(i,j)$ and $0$ otherwise
+\cite{Kallehauge05}. The constraints are those of the cited formulation:
+each stranded household is visited once, each route starts and ends at the
+staging base, the passenger load stays within vehicle capacity, and rescue
+service at each household starts inside its time window
+\cite{Kallehauge05}. The arc costs and travel times are the flood-aware
+shortest-path times from the previous subsection. A stranded household with
+no finite-cost path from the staging base is taken out before solving and
+reported as unreachable. No penalty terms are added to the objective. The
+problem is solved with hybrid genetic search \cite{Vidal22} as implemented
+in PyVRP, which supports time windows \cite{Wouda24}, and compared with the
+savings algorithm \cite{Clarke64}.
+
+\subsubsection{Dynamic re-planning}
+Dynamic vehicle routing and its re-optimization strategies are reviewed in
+\cite{Pillac13}, and time-dependent travel times in dispatching are treated
+in \cite{Ichoua03}. Here, re-planning starts when a flag, scenario change,
+or lake-level change closes, reopens, or slows a segment on an active
+route, or after a fixed refresh interval $\Delta t$, which is varied as an
+experimental factor. Shortest paths are then recomputed from each vehicle's
+current position, stops already served or in transit are kept, and the
+VRPTW is solved again for the remaining stops. This is a procedure, not a
+new formulation, and the evaluation tests how well it works.
+
+\subsection{System Workflow}
+ROUTED is organized around a WebGIS workflow. Geographic datasets are
+loaded, checked, and stored in the spatial database. The server prepares
+map-ready layers and performs spatial queries and analysis using the
+selected flood scenario and the latest available road-condition reports.
+The web dashboard allows dispatchers to explore the map, turn layers on
+or off, inspect mapped features, select a flood scenario, and view
+spatial-analysis outputs such as affected road segments and
+community-to-shelter accessibility. If required, the dispatcher can
+request evacuation routes or an emergency rescue routing plan; the routing
+components use the same scenario-specific road costs and return results
+for display on the map.
+
+Field reporters use the mobile application to view road status and
+submit a location-linked report that a segment is passable, slow, or
+closed. If the device is offline, the report remains in a local queue and
+is submitted when connectivity returns. Once received, the server
+validates and records the report, updates the relevant spatial road
+condition, refreshes affected map information, and checks whether
+accessibility results or active routes need to be recomputed.
+Administrators manage shelters, rescue bases, vehicles, users, and roles.
+External data feeds and manually supplied datasets provide lake-level
+and hazard information. The platform displays the timestamp and age of
+the information so users can distinguish current reports from stale
+data.
+
+
+\subsection{Interface Wireframes}
+The layouts were designed in Figma. The dashboard puts the map first and
+keeps a visible indicator of how old the data are, because responders work
+under time pressure. Closed roads are drawn with a dashed line as well as a
+color, so the map still reads under glare and for color-blind users. The
+mobile app has just two screens, the map and the flag form, with large
+touch targets (Figs.~\ref{fig:wfweb1}--\ref{fig:wfmob}). Simplicity for
+non-technical responders was a design requirement, so the screens use
+plain wording, large buttons, and one main task each, and technical
+options are kept under collapsed menus.
+
+\wpair{figs/wf-web-dashboard.pdf}{figs/wf-web-flags.pdf}{Web dashboard wireframes: map dashboard (left) and review of field flags (right).}{fig:wfweb1}{7.0cm}
+\wpair{figs/wf-web-evacuation.pdf}{figs/wf-web-rescue.pdf}{Web dashboard wireframes: evacuation route (left) and rescue planner (right).}{fig:wfweb2}{7.0cm}
+\wpair{figs/wf-mobile-map.pdf}{figs/wf-mobile-flag.pdf}{Mobile app wireframes: road status map (left) and flag form (right).}{fig:wfmob}{8.0cm}
+
+\subsection{Development Workflow}
+\label{sec:agentic}
+Part of the code will be written with an AI coding assistant under human
+direction. The assistant helps with scaffolding, data-loading scripts, API
+endpoints, front-end components, unit tests, and drafts of documentation.
+The student makes the design and research decisions: the problem
+formulation, the choice of published relations and parameters, the choice
+of algorithms, the evaluation design, the reading of results, and the
+writing. No specific tool is required, and the deployed system itself is
+deterministic, so no AI assistant takes part in dispatch or routing
+decisions at run time.
+
+Each task begins as a written specification taken from this chapter, with
+inputs, outputs, and acceptance tests (Fig.~\ref{fig:agentic}). The
+assistant works on its own branch in version control, in a sandbox, and
+without real household data or credentials. Automated checks run on every
+change, and the student reads the full difference and runs it on test data
+before it is merged.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[blk,text width=2.9cm] (g1) at (0,0)    {1. Student writes task and acceptance tests};
+\node[blk,text width=2.9cm] (g2) at (4.0,0)  {2. Assistant implements on a branch};
+\node[blk,text width=2.9cm] (g3) at (8.0,0)  {3. Automated checks: tests, types, lint};
+\node[blk,text width=2.9cm] (g4) at (12.0,0) {4. Student reviews the difference and runs it};
+\node[term] (g5) at (15.6,0) {5. Merge and log};
+\foreach \a/\b in {g1/g2,g2/g3,g3/g4,g4/g5}{\draw[arr] (\a)--(\b);}
+\draw[arr,dashed] (g3.north) -- ++(0,0.9) -| node[lab,pos=0.25,above]{checks fail} (g2.north);
+\draw[arr,dashed] (g4.south) -- ++(0,-0.9) -| node[lab,pos=0.25,below]{changes requested} (g2.south);
+\end{tikzpicture}
+\caption{Development loop with human review.}
+\label{fig:agentic}
+\end{figure*}
+
+Code that looks right can still be wrong, so the cost and routing parts get
+extra checks. The published depth--speed function \cite{Pregnolato17} gives
+about 40.7~km/h at 100~mm and about 12.4~km/h at 200~mm, and a unit test
+checks the code against these values. Dijkstra results are compared with an
+independent implementation on random graphs, and every rescue plan goes
+through a separate checker that confirms each stranded household is served
+once and that capacity and time windows hold. The simulator is tested against
+simple invariants, such as no vehicle crossing a closed road without being
+counted as blocked.
+
+Prompts, assistant-written changes, and commit messages are logged, and
+the tool used for each commit is recorded because free tiers and their
+models change. Every citation, figure, and number in this paper is checked
+by the student against its source, since AI tools can invent references.
+Licenses of added packages are checked. The use of AI tools will be
+disclosed to the adviser and the panel, and the student must be able to
+explain every part of the system.
+
+\subsection{Evaluation Design}
+Testing has three levels: unit tests for the cost and routing code,
+functional tests of the WebGIS against known test features, and scenario
+simulation of the routing policies, followed by a usability test when
+officials are available. The platform is evaluated using simulated flood scenarios built from a
+ladder of lake levels, from the 12.50~m critical mark up to the reported
+peaks of 12.67~m (2026), 13.06~m (2020), and about 13.9~m (2009), and,
+where records exist, from replayed past events. The evaluation has two
+complementary parts.
+
+First, the WebGIS and its spatial-analysis functions are checked using
+known test features and scenarios. Checks include whether geographic
+layers are displayed in the correct locations and coordinate reference
+systems; whether spatial queries return the intended features; whether
+flood overlays identify the expected road segments; whether vehicle
+passability classifications follow the stated depth thresholds; and
+whether the accessibility analysis correctly identifies community
+locations with and without a valid path to an evacuation center. Test
+cases will include known intersecting and non-intersecting geometries,
+connected and disconnected road-network locations, and changes to
+selected flood scenarios. The time required to load and update map
+layers, execute spatial queries, and display revised results will also
+be recorded.
+
+Second, the network-analysis functions are evaluated by simulation. A
+simulator moves each vehicle along its planned path at the speed set by
+the depth at that moment. If the next road is closed when a vehicle
+reaches it, the vehicle is blocked. Under the fixed policy it waits,
+and under the dynamic policy the system re-plans. Three policies are
+compared. B0 plans routes on a free-flow network that ignores flooding.
+B1 plans routes once from the initial flood snapshot and never updates
+them. The dynamic policy re-plans with a refresh interval
+$\Delta t$ that is varied over several values. Demand points come from
+building footprints, depth noise stands in for forecast error, simulated
+field flags arrive with a delay that is also varied, and each setting
+is repeated over random seeds.
+
+The measures are spatial-analysis correctness, the share of community
+origins with a path to an evacuation center (reachability), the spatial
+distribution of locations that become inaccessible, response time,
+rescued demand (the share of stranded households rescued inside their time
+window), route feasibility (the share of executed routes that never meet a
+closed road), and the number of blocked events. System measures include
+the time from a trigger to updated map and analysis results, the time
+required to update affected routes, the size of each update, and behavior
+on a throttled network. Policies are compared with paired nonparametric
+tests (Wilcoxon signed-rank \cite{Wilcoxon45}) over matched seeds. If
+local officials agree to take part, usability is rated with the System
+Usability Scale \cite{Brooke96} after a short task session, with consent
+and without personal data.
+
+
+\subsection{Feasibility and Schedule}
+The study is scoped to a prototype for one barangay over about twelve
+weeks, using only free data and open-source tools. To keep it feasible,
+work is done in priority order. The core features are data integration,
+the map interface, flood overlay and accessibility analysis, and
+evacuation routing. The next features are multi-stop rescue routing,
+field flags, and the simulator. The last are dynamic re-planning,
+offline caching, and the usability test with officials. If time runs
+short, the last group is reduced first, and the paper reports what was
+completed. The main schedule risk is waiting for records from local
+offices, so requests are sent in week one and the fallback data described
+under Data Acquisition are used if records arrive late.
+Table~\ref{tab:plan} gives the plan.
+
+\begin{table}[!t]
+\caption{Twelve-Week Plan}
+\label{tab:plan}
+\centering
+\footnotesize
+\begin{tabular}{|p{1.4cm}|p{5.9cm}|}
+\hline
+Weeks & Work \\
+\hline
+1--2 & Send data requests; load OSM, terrain, hazard maps; set up database and graph \\
+\hline
+3--4 & Depth and travel-time rules; accessibility analysis; unit tests \\
+\hline
+5--6 & Dashboard map and layers; evacuation routing \\
+\hline
+7--8 & Rescue routing (PyVRP); field flags; basic re-planning \\
+\hline
+9--10 & Simulator and policy comparison \\
+\hline
+11 & Usability test; fixes \\
+\hline
+12 & Final testing; writing; defense preparation \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Limitations of the Method}
+\label{sec:limits}
+Scenario depth comes from a flat-water rule and published hazard maps, not
+from a calibrated hydraulic model. The depth--speed function was fitted
+mainly to passenger-car data \cite{Pregnolato17}, the closure depths come
+from experiments on scaled vehicle models \cite{Kramer16}, and no published
+function covers high-clearance vehicles between 0.30~m and 0.60~m. Flags
+come from people, so they may be late, wrong, or missing, and the rule that
+the latest observation wins has not been tested in the field. Evaluation is
+simulated and does not show behavior during a real flood. Code written with
+an AI assistant can hold subtle errors despite review and testing. The
+in-memory graph suits a barangay or a single city; many municipalities would
+need a database-side router such as pgRouting and larger hardware. The
+interview gave no flood depths, durations, or vehicle counts
+\cite{Catli26}, so these rely on hazard maps, requested records, and
+simulated scenarios. The barangay mentioned a boat \cite{Catli26}; where water
+is deeper than the closure depth of every road vehicle, boat rescue would be
+needed, and it is left to future work.
+
+\section*{Acknowledgment}
+The author thanks the Institute of Computer Science, University of the
+Philippines Los Ba\~{n}os, and her faculty adviser for their guidance. The
+author also thanks Hon.\ Jeramine R.\ Catli and SK Councilor Alliyah Elevado
+of Barangay Lingga for the interview.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%% REFERENCES
+\begin{thebibliography}{99}
+
+% --- Study area -------------------------------------------------------------
+\bibitem{Catli26} J. R. Catli (Barangay Councilor) and A. Elevado (Sangguniang Kabataan Councilor), personal interview, Barangay Lingga, Calamba City, Laguna, Philippines, [date of interview], 2026.
+
+\bibitem{Aguila25} J. R. S. Aguila, ``Community development initiatives implementation and disaster risk management practices in Calamba City barangays,'' \textit{Social Sciences and Development Review}, vol. 17, no. 1, pp. 47--73, 2025. \url{https://doi.org/10.70922/hkmtd328}
+
+\bibitem{PhilAtlasLingga} ``Lingga, City of Calamba, Province of Laguna,'' PhilAtlas, citing Philippine Statistics Authority 2015 and 2020 census data. [Online]. Available: \url{https://www.philatlas.com/luzon/r04a/laguna/calamba/lingga.html}
+
+\bibitem{ANC} ``Residents of Barangay Lingga in Calamba, Laguna reported that rising water levels\ldots,'' ANC Alerts, Facebook post. [Online]. Available: \url{https://www.facebook.com/ANCalerts/posts/residents-of-barangay-lingga-in-calamba-laguna-reported-that-rising-water-levels/1539716308186545/}
+
+\bibitem{ABSCBN} ``Sabi ng mga residente ng Bgy. Lingga sa Calamba, Laguna\ldots,'' ABS-CBN News, Facebook video. [Online]. Available: \url{https://www.facebook.com/abscbnNEWS/videos/sabi-ng-mga-residente-ng-bgy-lingga-sa-calamba-laguna-nakaaapekto-rin-sa-kanila/2153104455580569/}
+
+\bibitem{Inq2026a} ``Laguna de Bay breaches critical mark---LLDA,'' \textit{Philippine Daily Inquirer}, Aug. 30, 2026. [Online]. Available: \url{https://newsinfo.inquirer.net/2294982/laguna-de-bay-breaches-critical-mark-llda}
+
+\bibitem{Inq2026b} ``Lakeshore communities warned as Laguna de Bay water level rises,'' \textit{Philippine Daily Inquirer}, Sep. 1, 2026. [Online]. Available: \url{https://newsinfo.inquirer.net/2296708/lakeshore-communities-warned-as-laguna-de-bay-water-level-rises}
+
+\bibitem{DZRH25} A. A. Pandez, ``Laguna de Bay water level exceeds critical threshold, flood risk raised---LLDA,'' DZRH News, Jul. 24, 2025. [Online]. Available: \url{https://dzrh.com.ph/post/laguna-de-bay-water-level-exceeds-critical-threshold-flood-risk-raised-llda}
+
+\bibitem{SOPA25} ``Philippines' Laguna Lake situation,'' SOPA Images, photo caption, Jul. 24, 2025. [Online]. Available: \url{https://www.sopaimages.com/galleries/82372}  
+
+\bibitem{Inq2020b} ``Laguna de Bay surpasses maximum level; Caliraya Dam releases water,'' \textit{Philippine Daily Inquirer}, Nov. 12, 2020. [Online]. Available: \url{https://newsinfo.inquirer.net/1359660/laguna-de-bay-surpasses-maximum-level-caliraya-dam-releases-water}
+
+\bibitem{Inq2020} ``Laguna de Bay shore villages still flooded,'' \textit{Philippine Daily Inquirer}, Nov. 2020. [Online]. Available: \url{https://newsinfo.inquirer.net/1363999/laguna-lakeshore-villages-still-underwater} 
+
+\bibitem{Inq2013} ``Laguna de Bay continues to swell,'' \textit{Philippine Daily Inquirer}, Aug. 20, 2013. [Online]. Available: \url{https://newsinfo.inquirer.net/469913/laguna-de-bay-continues-to-swell}
+
+\bibitem{CalambaStoryMap} Calamba City Government, ``Emergency shelters map,'' ArcGIS StoryMaps. [Online]. Available: \url{https://storymaps.arcgis.com/stories/7945f9095d0b48cb91d60279df389ff1}
+
+\bibitem{CDRRMO} Calamba City Disaster Risk Reduction and Management Office, official Facebook page. [Online]. Available: \url{https://www.facebook.com/CalambaCDRRMO/} 
+
+\bibitem{LiPAD} UP DREAM/LiPAD Flood Hazard Mapping Center, ``Calamba 5-year flood hazard map (ph043405000\_fh5yr\_10m).'' [Online]. Available: \url{https://lipad-fmc.dream.upd.edu.ph/layers/geonode%3Aph043405000_fh5yr_10m}
+
+\bibitem{DBM26} Department of Budget and Management, ``DBM releases P1-B for AI-powered flood forecasting, disaster prevention through Project NOAH,'' press release, Aug. 24, 2026. [Online]. Available: \url{https://www.dbm.gov.ph/index.php/management-2/4176-dbm-releases-p1-b-for-ai-powered-flood-forecasting-disaster-prevention-through-project-noah}
+
+\bibitem{DT26} ``P1-B NOAH boost to strengthen flood, disaster response,'' \textit{Daily Tribune}, Sep. 6, 2026. [Online]. Available: \url{https://tribune.net.ph/2026/09/06/p1-b-noah-boost-to-strengthen-flood-disaster-response}
+
+% --- Motivation and rescue priority -----------------------------------------
+\bibitem{Rentschler22} J. Rentschler, M. Salhab, and B. A. Jafino, ``Flood exposure and poverty in 188 countries,'' \textit{Nature Communications}, vol. 13, art. 3527, 2022. \url{https://doi.org/10.1038/s41467-022-30727-4}
+
+\bibitem{Bagtasa17} G. Bagtasa, ``Contribution of tropical cyclones to rainfall in the Philippines,'' \textit{Journal of Climate}, vol. 30, no. 10, pp. 3621--3633, 2017. \url{https://doi.org/10.1175/JCLI-D-16-0150.1}
+
+\bibitem{NDRRMP20} Office of Civil Defense, \textit{National Disaster Risk Reduction and Management Plan (NDRRMP) 2020--2030}, Quezon City, Philippines, 2020. [Online]. Available: \url{https://wrd.unwomen.org/sites/default/files/2023-02/PHILIPPINES_NDRRMP_2020-2030.pdf}
+
+\bibitem{ODI14} M. Madfis, D. Parker, and K. Little, ``Assessing early warning efforts for Typhoon Haiyan in Leyte,'' Humanitarian Practice Network, Overseas Development Institute (ODI), London, U.K., 2014. [Online]. Available: \url{https://odihpn.org/en/publication/assessing-early-warning-efforts-for-typhoon-haiyan-in-leyte/}
+
+\bibitem{Cabrera26} J. S. Cabrera \textit{et al.}, ``A case study on community perception and preparedness to typhoons and flooding in the Philippines,'' \textit{Int. J. Research and Innovation in Social Science}, vol. 10, no. 2, pp. 115--123, Feb. 2026. [Online]. Available: \url{http://rsisinternational.org/journals/ijriss/uploads/vol10-iss2-pg115-123-202602_pdf.pdf}
+
+\bibitem{Ong25} A. K. S. Ong \textit{et al.}, ``Expanding integrated protection motivation theory and theory of planned behavior: The role of source of influence in flood and typhoon risk preparedness intentions in Quezon Province, Philippines,'' \textit{Int. J. Disaster Risk Reduction}, 2025. [Online]. Available: \url{https://www.researchgate.net/publication/390765195}
+
+% --- Flood mapping ----------------------------------------------------------
+\bibitem{Lagmay17} A. M. F. Lagmay \textit{et al.}, ``Disseminating near-real-time hazards information and flood maps in the Philippines through Web-GIS,'' \textit{Journal of Environmental Sciences}, vol. 59, pp. 13--23, 2017. [Online]. Available: \url{https://www.sciencedirect.com/science/article/abs/pii/S1001074216314693}
+
+\bibitem{Bentivoglio22} R. Bentivoglio, E. Isufi, S. N. Jonkman, and R. Taormina, ``Deep learning methods for flood mapping: a review of existing applications and future research directions,'' \textit{Hydrology and Earth System Sciences}, vol. 26, no. 16, pp. 4345--4378, 2022. \url{https://doi.org/10.5194/hess-26-4345-2022}
+
+\bibitem{Teng17} J. Teng \textit{et al.}, ``Flood inundation modelling: A review of methods, recent advances and uncertainty analysis,'' \textit{Environmental Modelling \& Software}, vol. 90, pp. 201--216, 2017. \url{https://doi.org/10.1016/j.envsoft.2017.01.006}
+
+\bibitem{Twele16} A. Twele, W. Cao, S. Plank, and S. Martinis, ``Sentinel-1-based flood mapping: a fully automated processing chain,'' \textit{Int. J. Remote Sensing}, vol. 37, no. 13, pp. 2990--3004, 2016. \url{https://doi.org/10.1080/01431161.2016.1192304}
+
+\bibitem{Bates21} P. D. Bates \textit{et al.}, ``Combined modeling of US fluvial, pluvial, and coastal flood hazard under current and future climates,'' \textit{Water Resources Research}, vol. 57, no. 2, art. e2020WR028673, 2021. \url{https://doi.org/10.1029/2020WR028673}
+
+\bibitem{LiDemir22} Z. Li and I. Demir, ``A comprehensive web-based system for flood inundation map generation and comparative analysis based on height above nearest drainage,'' \textit{Science of the Total Environment}, vol. 828, art. 154420, 2022. \url{https://doi.org/10.1016/j.scitotenv.2022.154420}
+
+\bibitem{LiMount22} Z. Li, J. Mount, and I. Demir, ``Accounting for uncertainty in real-time flood inundation mapping using HAND model: Iowa case study,'' \textit{Natural Hazards}, vol. 112, no. 1, pp. 977--1004, 2022. \url{https://doi.org/10.1007/s11069-022-05215-z}
+
+% --- Road disruption and flood-aware routing --------------------------------
+\bibitem{Pregnolato17} M. Pregnolato, A. Ford, S. M. Wilkinson, and R. J. Dawson, ``The impact of flooding on road transport: A depth-disruption function,'' \textit{Transportation Research Part D}, vol. 55, pp. 67--81, 2017. \url{https://doi.org/10.1016/j.trd.2017.06.020}
+
+\bibitem{Suwanno23} P. Suwanno \textit{et al.}, ``GIS-based identification and analysis of suitable evacuation areas and routes in flood-prone zones of Nakhon Si Thammarat municipality,'' \textit{IATSS Research}, vol. 47, no. 3, pp. 416--431, 2023. 
+
+\bibitem{Alabbad24} Y. Alabbad, J. Mount, A. M. Campbell, and I. Demir, ``A web-based decision support framework for optimizing road network accessibility and emergency facility allocation during flooding,'' \textit{Urban Informatics}, vol. 3, art. 10, 2024. \url{https://doi.org/10.1007/s44212-024-00040-0}
+
+\bibitem{FLOAT} ``FLOAT: Flood-aware trajectories for modeling the time-dependent evacuation routing with risk consideration,'' IEEE Xplore, document no. 11372865. 
+
+\bibitem{An25} G. An, Z. Wang, M. Qu, and S. Hu, ``Integrated optimization of emergency evacuation routing for dam failure-induced flooding: A coupled flood--road network modeling approach,'' \textit{Applied Sciences}, vol. 15, no. 8, art. 4518, 2025. \url{https://doi.org/10.3390/app15084518}
+
+\bibitem{Lupa26} M. Lupa, A. Bobowski, J. Niedzwied{\'z}, and S. Skrzypczyk, ``Ambulance STARS: A satellite-driven framework for rapid flood impact assessment and time-critical ambulance routing,'' \textit{Remote Sensing}, vol. 18, no. 17, art. 3004, 2026. \url{https://doi.org/10.3390/rs18173004} 
+
+% --- Vehicle routing and emergency logistics --------------------------------
+\bibitem{Zhang25} P. Zhang, C. Zhang, P. Zhang, X. Yan, and H. Yang, ``Optimization of emergency logistics for urban flooding with consideration of rainfall effects,'' \textit{Scientific Reports}, vol. 15, art. 30301, 2025. \url{https://doi.org/10.1038/s41598-025-09986-w}
+
+\bibitem{Ozdamar12} L. {\"O}zdamar and O. Demir, ``A hierarchical clustering and routing procedure for large scale disaster relief logistics planning,'' \textit{Transportation Research Part E}, vol. 48, no. 3, pp. 591--602, 2012. \url{https://doi.org/10.1016/j.tre.2011.11.003}
+
+\bibitem{Altay06} N. Altay and W. G. Green III, ``OR/MS research in disaster operations management,'' \textit{European Journal of Operational Research}, vol. 175, no. 1, pp. 475--493, 2006. \url{https://doi.org/10.1016/j.ejor.2005.05.016}
+
+\bibitem{Caunhye12} A. M. Caunhye, X. Nie, and S. Pokharel, ``Optimization models in emergency logistics: A literature review,'' \textit{Socio-Economic Planning Sciences}, vol. 46, no. 1, pp. 4--13, 2012. \url{https://doi.org/10.1016/j.seps.2011.04.004}
+
+\bibitem{Pillac13} V. Pillac, M. Gendreau, C. Gu{\'e}ret, and A. L. Medaglia, ``A review of dynamic vehicle routing problems,'' \textit{European Journal of Operational Research}, vol. 225, no. 1, pp. 1--11, 2013. \url{https://doi.org/10.1016/j.ejor.2012.08.015}
+
+\bibitem{Ichoua03} S. Ichoua, M. Gendreau, and J.-Y. Potvin, ``Vehicle dispatching with time-dependent travel times,'' \textit{European Journal of Operational Research}, vol. 144, no. 2, pp. 379--396, 2003. \url{https://doi.org/10.1016/S0377-2217(02)00147-9}
+
+\bibitem{Vidal20arc} T. Vidal, R. Martinelli, T. A. Pham, and M. H. Ha, ``Arc routing with time-dependent travel times and paths,'' arXiv:2004.14473, 2020. [Online]. Available: \url{https://arxiv.org/abs/2004.14473}
+
+\bibitem{Vidal22} T. Vidal, ``Hybrid genetic search for the CVRP: Open-source implementation and SWAP* neighborhood,'' \textit{Computers \& Operations Research}, vol. 140, art. 105643, 2022. \url{https://doi.org/10.1016/j.cor.2021.105643}
+
+\bibitem{Uchoa17} E. Uchoa, D. Pecin, A. Pessoa, M. Poggi, T. Vidal, and A. Subramanian, ``New benchmark instances for the capacitated vehicle routing problem,'' \textit{European Journal of Operational Research}, vol. 257, no. 3, pp. 845--858, 2017. \url{https://doi.org/10.1016/j.ejor.2016.08.012}
+
+\bibitem{Clarke64} G. Clarke and J. W. Wright, ``Scheduling of vehicles from a central depot to a number of delivery points,'' \textit{Operations Research}, vol. 12, no. 4, pp. 568--581, 1964. \url{https://doi.org/10.1287/opre.12.4.568}
+
+\bibitem{Solomon87} M. M. Solomon, ``Algorithms for the vehicle routing and scheduling problems with time window constraints,'' \textit{Operations Research}, vol. 35, no. 2, pp. 254--265, 1987. \url{https://doi.org/10.1287/opre.35.2.254}
+
+\bibitem{Prins04} C. Prins, ``A simple and effective evolutionary algorithm for the vehicle routing problem,'' \textit{Computers \& Operations Research}, vol. 31, no. 12, pp. 1985--2002, 2004. \url{https://doi.org/10.1016/S0305-0548(03)00158-8}
+
+\bibitem{Dorigo96} M. Dorigo, V. Maniezzo, and A. Colorni, ``Ant system: optimization by a colony of cooperating agents,'' \textit{IEEE Trans. Systems, Man, and Cybernetics, Part B}, vol. 26, no. 1, pp. 29--41, 1996. \url{https://doi.org/10.1109/3477.484436}
+
+\bibitem{Glover89} F. Glover, ``Tabu search---Part I,'' \textit{ORSA Journal on Computing}, vol. 1, no. 3, pp. 190--206, 1989. \url{https://doi.org/10.1287/ijoc.1.3.190}
+
+% --- Shortest paths and graph tools -----------------------------------------
+\bibitem{Boeing17} G. Boeing, ``OSMnx: New methods for acquiring, constructing, analyzing, and visualizing complex street networks,'' \textit{Computers, Environment and Urban Systems}, vol. 65, pp. 126--139, 2017. \url{https://doi.org/10.1016/j.compenvurbsys.2017.05.004}
+
+\bibitem{Dijkstra59} E. W. Dijkstra, ``A note on two problems in connexion with graphs,'' \textit{Numerische Mathematik}, vol. 1, no. 1, pp. 269--271, 1959. \url{https://doi.org/10.1007/BF01386390}
+
+\bibitem{Hart68} P. E. Hart, N. J. Nilsson, and B. Raphael, ``A formal basis for the heuristic determination of minimum cost paths,'' \textit{IEEE Trans. Systems Science and Cybernetics}, vol. 4, no. 2, pp. 100--107, 1968. \url{https://doi.org/10.1109/TSSC.1968.300136}
+
+\bibitem{Cooke66} K. L. Cooke and E. Halsey, ``The shortest route through a network with time-dependent internodal transit times,'' \textit{J. Mathematical Analysis and Applications}, vol. 14, no. 3, pp. 493--498, 1966. \url{https://doi.org/10.1016/0022-247X(66)90009-6}
+
+% --- Web-GIS and decision support -------------------------------------------
+\bibitem{ZhangCyberGIS19} Z. Zhang \textit{et al.}, ``A cyberGIS-enabled multi-criteria spatial decision support system: A case study on flood emergency management,'' \textit{Int. J. Digital Earth}, vol. 12, no. 11, pp. 1364--1381, 2019. \url{https://doi.org/10.1080/17538947.2018.1543363}
+
+\bibitem{Wang10} S. Wang, ``A CyberGIS framework for the synthesis of cyberinfrastructure, GIS, and spatial analysis,'' \textit{Annals of the Association of American Geographers}, vol. 100, no. 3, pp. 535--557, 2010. 
+
+\bibitem{Ahmad06} S. Ahmad and S. P. Simonovic, ``An intelligent decision support system for management of floods,'' \textit{Water Resources Management}, vol. 20, no. 3, pp. 391--410, 2006. \url{https://doi.org/10.1007/s11269-006-0326-3}
+
+% --- Evaluation methods -----------------------------------------------------
+\bibitem{Wilcoxon45} F. Wilcoxon, ``Individual comparisons by ranking methods,'' \textit{Biometrics Bulletin}, vol. 1, no. 6, pp. 80--83, 1945. \url{https://doi.org/10.2307/3001968}
+
+\bibitem{Brooke96} J. Brooke, ``SUS: A quick and dirty usability scale,'' in \textit{Usability Evaluation in Industry}, Taylor \& Francis, 1996, pp. 189--194.
+
+% --- Literature-only equations ---
+\bibitem{Poulter08} B. Poulter and P. N. Halpin, ``Raster modelling of coastal flooding from sea-level rise,'' \textit{Int. J. Geographical Information Science}, vol. 22, no. 2, pp. 167--182, 2008. \url{https://doi.org/10.1080/13658810701371858}
+
+\bibitem{Kramer16} M. Kramer, K. Terheiden, and S. Wieprecht, ``Safety criteria for the trafficability of inundated roads in urban floodings,'' \textit{Int. J. Disaster Risk Reduction}, vol. 17, pp. 77--84, 2016. 
+
+\bibitem{Kallehauge05} B. Kallehauge, J. Larsen, O. B. G. Madsen, and M. M. Solomon, ``Vehicle routing problem with time windows,'' in \textit{Column Generation}, G. Desaulniers, J. Desrosiers, and M. M. Solomon, Eds. New York, NY, USA: Springer, 2005, pp. 67--98.
+
+\bibitem{Desrochers88} M. Desrochers, J. K. Lenstra, M. W. P. Savelsbergh, and F. Soumis, ``Vehicle routing with time windows: Optimization and approximation,'' in \textit{Vehicle Routing: Methods and Studies}, B. L. Golden and A. A. Assad, Eds. Amsterdam, The Netherlands: North-Holland, 1988, pp. 65--84.  
+
+\bibitem{Wouda24} N. A. Wouda, L. Lan, and W. Kool, ``PyVRP: A high-performance VRP solver package,'' \textit{INFORMS Journal on Computing}, vol. 36, no. 4, pp. 943--955, 2024. \url{https://doi.org/10.1287/ijoc.2023.0055}
+
+\end{thebibliography}
+
+\begin{biographynophoto}{Mary Eunice S. Magnaye}
+Biography to be added by the author.
+\end{biographynophoto}
+
+\end{document}
